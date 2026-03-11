@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Hikmet Group — Visual Operating System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --navy:   #1D2B40;
+  --navy2:  #253348;
+  --gold:   #B8900E;
+  --gold-l: #F5EDD5;
+  --bg:     #EDEAE4;
+  --card:   #FFFFFF;
+  --border: #E0DAD2;
+  --text:   #16130F;
+  --t2:     #6A6158;
+  --t3:     #A89D90;
+  --shadow: 0 1px 4px rgba(22,15,6,.06),0 0 0 1px rgba(22,15,6,.05);
+  --shadow-h:0 3px 14px rgba(22,15,6,.11),0 0 0 1px rgba(22,15,6,.07);
+  --ff:     'Inter',-apple-system,sans-serif;
+  --ffs:    'Playfair Display',Georgia,serif;
+
+  /* Card exact dimensions — ALL cards same size */
+  --cw: 252px;
+  --ch: 122px;
+}
+
+html,body{height:100%;overflow:hidden;font-family:var(--ff);background:var(--bg);color:var(--text)}
+body{display:flex;flex-direction:column}
+
+/* ═══ HEADER ═════════════════════════════════════ */
+.hdr{
+  height:56px;background:var(--navy);
+  display:flex;align-items:center;padding:0 28px;
+  flex-shrink:0;z-index:50;gap:0;
+}
+.hdr-brand{display:flex;align-items:center;gap:12px;padding-right:24px;flex-shrink:0}
+.hdr-mark{
+  width:34px;height:34px;border-radius:6px;
+  background:linear-gradient(145deg,#C09020,#8A6A0A);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--ffs);font-size:13px;font-weight:700;color:#fff;letter-spacing:-.5px;
+}
+.hdr-name{font-family:var(--ffs);font-size:14px;font-weight:700;color:#E8D9B0;letter-spacing:.08em;text-transform:uppercase;line-height:1}
+.hdr-sub{font-size:9px;color:rgba(255,255,255,.35);margin-top:2px;letter-spacing:.06em;text-transform:uppercase}
+.hdr-sep{width:1px;height:28px;background:rgba(255,255,255,.12);flex-shrink:0}
+.hdr-nav{display:flex;align-items:stretch;padding:0 8px;flex:1;height:100%}
+.nav-tab{
+  display:flex;align-items:center;padding:0 16px;
+  font-size:12px;font-weight:500;color:rgba(255,255,255,.45);
+  cursor:pointer;border-bottom:2px solid transparent;
+  transition:all .15s;user-select:none;white-space:nowrap;
+}
+.nav-tab:hover{color:rgba(255,255,255,.75)}
+.nav-tab.active{color:#E8D9B0;border-bottom-color:#C09020;font-weight:600}
+.hdr-right{display:flex;align-items:center;gap:16px;flex-shrink:0}
+.sys-state{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:rgba(255,255,255,.9)}
+.sys-dot{width:7px;height:7px;border-radius:50%;background:#4CAF50;box-shadow:0 0 0 2.5px rgba(76,175,80,.22)}
+.sys-lbl{font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.07em;margin-right:4px}
+.gear-btn{
+  width:30px;height:30px;border:1px solid rgba(255,255,255,.15);border-radius:50%;
+  background:transparent;color:rgba(255,255,255,.45);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  font-size:14px;transition:all .14s;
+}
+.gear-btn:hover{background:rgba(255,255,255,.08);color:rgba(255,255,255,.85)}
+
+/* ═══ CANVAS ══════════════════════════════════════ */
+#canvas{flex:1;overflow:hidden;position:relative;cursor:grab}
+#canvas:active{cursor:grabbing}
+#viewport{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+#tree-layer{position:relative}
+
+/* ═══ CARD — UNIFORM SIZE ════════════════════════ */
+.nc{
+  position:absolute;
+  width:var(--cw);
+  height:var(--ch);
+  background:var(--card);
+  border:1px solid var(--border);
+  border-top:3px solid var(--nc-color,#B8900E);
+  border-radius:7px;
+  box-shadow:var(--shadow);
+  display:flex;flex-direction:column;
+  padding:12px 16px 11px;
+  cursor:pointer;user-select:none;
+  transition:box-shadow .18s,transform .18s;
+  overflow:hidden;
+}
+.nc:hover{box-shadow:var(--shadow-h);transform:translateY(-1px);z-index:2}
+.nc.selected{border-color:var(--nc-color,#B8900E);box-shadow:0 0 0 2px var(--nc-color,#B8900E)33,var(--shadow-h)}
+
+/* Card — root override */
+.nc-root-card{
+  width:346px!important;
+  height:auto!important;
+  border-top:3.5px solid var(--gold)!important;
+  padding:19px 24px 17px!important;
+}
+
+.nc-row1{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.nc-type{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--nc-color,#B8900E);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nc-toggle{
+  flex-shrink:0;width:22px;height:22px;border:1px solid var(--border);
+  border-radius:5px;background:#FAF8F4;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:var(--t2);cursor:pointer;transition:all .14s;
+  font-family:var(--ff);margin-left:7px;
+}
+.nc-toggle:hover{background:var(--gold-l);border-color:#C09020;color:var(--navy)}
+.nc-toggle.open{background:var(--nc-color,#B8900E);border-color:var(--nc-color,#B8900E);color:#fff}
+
+.nc-name{
+  font-size:15px;font-weight:700;color:var(--text);
+  line-height:1.25;overflow:hidden;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;
+  flex:1;
+}
+.nc-role{font-size:12px;color:var(--t2);margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex-shrink:0}
+
+.nc-footer{
+  display:flex;align-items:center;gap:5px;
+  margin-top:auto;padding-top:8px;
+  border-top:1px solid var(--border);flex-shrink:0;
+}
+.nc-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--navy);padding:2px 6.5px;border:1.5px solid var(--navy)44;
+  border-radius:4px;cursor:pointer;transition:all .12s;
+  white-space:nowrap;background:transparent;
+}
+.nc-pill.filled{color:var(--nc-color,#B8900E);border-color:var(--nc-color,#B8900E)66;background:var(--nc-color,#B8900E)0d;text-decoration:underline;text-underline-offset:2px}
+.nc-pill .dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* Root card inner */
+.nc-root-name{font-family:var(--ffs);font-size:26px;font-weight:700;color:var(--text);line-height:1.2;margin-top:5px}
+.nc-root-role{font-size:14px;color:var(--t2);margin-top:6px;line-height:1.4}
+.nc-root-rule{height:1px;background:var(--border);margin:14px 0 12px}
+.nc-owners{display:flex;gap:29px}
+.nc-owner span{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);margin-bottom:4px}
+.nc-owner-name{font-size:14px;font-weight:600;color:var(--text)}
+
+/* ═══ SIDE PANEL ══════════════════════════════════ */
+#panel{
+  position:absolute;top:0;right:0;bottom:0;
+  width:0;overflow:hidden;background:var(--card);
+  border-left:1px solid var(--border);
+  box-shadow:-3px 0 16px rgba(22,15,6,.07);
+  transition:width .28s cubic-bezier(.4,0,.2,1);
+  z-index:40;display:flex;
+}
+#panel.open{width:380px}
+.p-inner{width:380px;height:100%;display:flex;flex-direction:column;overflow:hidden}
+
+.p-hdr{
+  background:var(--navy);
+  padding:18px 20px 16px;flex-shrink:0;position:relative;
+}
+.p-close{
+  position:absolute;top:14px;right:14px;
+  width:26px;height:26px;border:1px solid rgba(255,255,255,.15);
+  border-radius:4px;background:transparent;color:rgba(255,255,255,.5);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:12px;transition:all .12s;font-family:var(--ff);
+}
+.p-close:hover{background:rgba(255,255,255,.1);color:#fff}
+.p-type{display:inline-flex;align-items:center;padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+.p-name{font-size:17px;font-weight:700;color:#FFFFFF;line-height:1.25;margin-bottom:4px;padding-right:32px}
+.p-role{font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.4}
+
+.p-body{flex:1;overflow-y:auto;padding:0}
+.p-body::-webkit-scrollbar{width:4px}
+.p-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+
+/* Three content sections */
+.content-section{border-bottom:1px solid var(--border);padding:16px 20px}
+.content-section:last-child{border-bottom:none}
+.content-section.collapsed .cs-body{display:none}
+.content-section.collapsed .cs-header{margin-bottom:0}
+.cs-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;cursor:pointer;user-select:none}
+.cs-toggle{width:18px;height:18px;display:flex;align-items:center;justify-content:center;color:var(--t3);transition:transform .2s;flex-shrink:0}
+.content-section.collapsed .cs-toggle{transform:rotate(-90deg)}
+.cs-label{
+  font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--t3);
+  display:flex;align-items:center;gap:6px;
+}
+.cs-label .cs-dot{width:6px;height:6px;border-radius:50%;background:var(--border)}
+.cs-label.has-content .cs-dot{background:var(--nc-color,#B8900E)}
+.cs-label.has-content{color:var(--t2)}
+.cs-char-count{font-size:10px;color:var(--t3)}
+.cs-clear-btn{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;font-size:10px;font-family:var(--ff);color:#DC2626;background:#FEF2F2;border:1px solid #FECACA;border-radius:4px;cursor:pointer;transition:background .15s}
+.cs-clear-btn:hover{background:#FEE2E2}
+.reg-scroll-wrap{max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:2px}
+.reg-scroll-wrap .cs-textarea{border:none;border-radius:4px;max-height:none;resize:none}
+
+.cs-textarea{
+  width:100%;
+  min-height:80px;
+  max-height:340px;
+  border:1px solid var(--border);
+  border-radius:5px;
+  padding:10px 12px;
+  font-family:var(--ff);
+  font-size:12.5px;
+  line-height:1.6;
+  color:var(--text);
+  background:#FDFCFA;
+  resize:vertical;
+  overflow-y:auto;
+  outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.cs-textarea:focus{border-color:var(--navy);box-shadow:0 0 0 2px rgba(29,43,64,.1)}
+.cs-textarea::placeholder{color:var(--t3)}
+
+/* File attachment area (Reglament only) */
+.attach-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 10px;border:1px dashed var(--border);border-radius:4px;
+  background:#FDFCFA;color:var(--t2);font-size:11px;font-weight:500;
+  cursor:pointer;transition:all .14s;font-family:var(--ff);
+}
+.attach-btn:hover{border-color:var(--navy);color:var(--navy);background:var(--gold-l)}
+.file-pins{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.file-pin{
+  display:flex;align-items:center;gap:8px;
+  padding:7px 10px;
+  border:1px solid var(--border);border-radius:5px;
+  background:#FAF8F4;
+}
+.file-pin-icon{
+  width:28px;height:28px;border-radius:4px;
+  background:var(--navy);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;letter-spacing:.04em;flex-shrink:0;
+}
+.file-pin-info{flex:1;overflow:hidden}
+.file-pin-name{font-size:12px;font-weight:600;color:var(--text);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.file-pin-meta{font-size:10px;color:var(--t3);margin-top:1px}
+.file-pin-actions{display:flex;gap:4px;flex-shrink:0}
+.fpa-btn{
+  width:24px;height:24px;border:1px solid var(--border);border-radius:4px;
+  background:transparent;color:var(--t2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;transition:all .12s;
+}
+.fpa-btn:hover{background:var(--border);color:var(--text)}
+.fpa-btn.del:hover{background:#FEE2E2;border-color:#FECACA;color:#DC2626}
+
+.p-save-bar{
+  padding:14px 20px;
+  border-top:1px solid var(--border);
+  background:#FAF8F4;
+  flex-shrink:0;
+  display:flex;gap:8px;align-items:center;
+}
+.btn-save{
+  flex:1;height:34px;
+  background:var(--navy);border:none;border-radius:5px;
+  color:#fff;font-size:12.5px;font-weight:600;font-family:var(--ff);
+  cursor:pointer;transition:background .14s;
+}
+.btn-save:hover{background:var(--navy2)}
+.btn-cancel{
+  height:34px;padding:0 14px;
+  background:transparent;border:1px solid var(--border);border-radius:5px;
+  color:var(--t2);font-size:12.5px;font-family:var(--ff);
+  cursor:pointer;transition:all .14s;
+}
+.btn-cancel:hover{background:var(--border)}
+.save-status{font-size:11px;color:#4CAF50;font-weight:500;opacity:0;transition:opacity .3s}
+.save-status.show{opacity:1}
+
+/* ═══ READ-MORE BUTTON ════════════════════════════ */
+.read-more-btn{
+  display:inline-flex;align-items:center;margin-top:8px;padding:5px 12px;
+  font-size:11px;color:var(--navy);border:1px solid var(--border);
+  border-radius:4px;cursor:pointer;background:#FDFCFA;
+  font-family:var(--ff);transition:all .14s;
+}
+.read-more-btn:hover{background:var(--gold-l);border-color:var(--gold)}
+.cs-preview{
+  font-size:12.5px;line-height:1.6;color:var(--text);
+  background:#FDFCFA;border:1px solid var(--border);border-radius:5px;padding:10px 12px;
+  white-space:pre-wrap;word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-clamp:3;
+  overflow:hidden;
+}
+
+/* ═══ TEXT MODAL ══════════════════════════════════ */
+#text-modal-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.6);z-index:1000;
+  align-items:center;justify-content:center;
+}
+#text-modal-overlay.open{display:flex}
+#text-modal{
+  background:var(--card);max-width:680px;width:90%;
+  max-height:80vh;border-radius:8px;padding:28px;
+  overflow-y:auto;position:relative;margin:auto;
+}
+#text-modal-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+#text-modal-title{font-family:var(--ffs);font-size:16px;font-weight:700;color:var(--navy)}
+#text-modal-close{
+  width:28px;height:28px;border:1px solid var(--border);border-radius:50%;
+  background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--t2);flex-shrink:0;transition:all .12s;
+}
+#text-modal-close:hover{background:var(--gold-l);border-color:var(--gold);color:var(--navy)}
+#text-modal-content{font-size:13px;line-height:1.7;color:var(--text)}
+#text-modal-content h3{font-size:13px;font-weight:600;color:var(--navy);margin:16px 0 6px}
+#text-modal-content p{margin-bottom:10px}
+
+/* ═══ ZOOM ════════════════════════════════════════ */
+.zoom-wrap{position:absolute;bottom:24px;left:24px;display:flex;flex-direction:column;gap:4px;z-index:30}
+.z-btn{
+  width:34px;height:34px;background:var(--card);border:1px solid var(--border);
+  border-radius:6px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--t2);font-size:16px;transition:all .12s;
+  box-shadow:0 1px 5px rgba(22,15,6,.07);font-family:var(--ff);
+}
+.z-btn:hover{background:#F2EDE4;color:var(--text);box-shadow:0 2px 8px rgba(22,15,6,.1)}
+.z-pct{
+  position:absolute;bottom:24px;left:66px;
+  font-size:11px;color:var(--t2);font-weight:500;
+  background:var(--card);border:1px solid var(--border);border-radius:5px;
+  padding:0 10px;height:34px;line-height:34px;
+  box-shadow:0 1px 4px rgba(22,15,6,.07);z-index:30;pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-brand">
+    <div class="hdr-mark">HG</div>
+    <div>
+      <div class="hdr-name">Hikmet Group</div>
+      <div class="hdr-sub">Визуальная операционная система</div>
+    </div>
+  </div>
+  <div class="hdr-sep"></div>
+  <nav class="hdr-nav">
+    <div class="nav-tab active">Организационная структура</div>
+    <div class="nav-tab">Финансовый обзор</div>
+    <div class="nav-tab">Операции</div>
+  </nav>
+  <div class="hdr-right">
+    <span class="sys-lbl">Статус</span>
+    <div class="sys-state"><div class="sys-dot"></div>Операционный</div>
+    <button class="gear-btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- CANVAS -->
+<div id="canvas">
+  <div id="viewport">
+    <div id="tree-layer">
+      <svg id="lines-svg" style="position:absolute;top:0;left:0;pointer-events:none;overflow:visible"></svg>
+    </div>
+  </div>
+
+  <!-- SIDE PANEL -->
+  <div id="panel">
+    <div class="p-inner">
+      <div class="p-hdr" id="p-hdr">
+        <button class="p-close" id="p-close">✕</button>
+        <div id="p-hdr-body"></div>
+      </div>
+      <div class="p-body" id="p-body"></div>
+      <div class="p-save-bar">
+        <button class="btn-cancel" id="btn-cancel">Отмена</button>
+        <button class="btn-save" id="btn-save">Сохранить</button>
+        <span class="save-status" id="save-status">Сохранено ✓</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZOOM -->
+  <div class="zoom-wrap">
+    <button class="z-btn" id="z-in">+</button>
+    <button class="z-btn" id="z-out">−</button>
+    <button class="z-btn" id="z-fit">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    </button>
+  </div>
+  <div class="z-pct" id="z-pct">100%</div>
+</div>
+
+<script>
+(function(){
+  const KEY = 'hikmet-org-v2';
+  const INIT_KEY = 'hikmet-org-v2-init-rules';
+  if (localStorage.getItem(INIT_KEY)) return;
+  const docs = {"root":"1.0. ОРГАНИЗАЦИОННАЯ СТРУКТУРА HICKMET GROUP\n1. Назначение документа\nНастоящий документ фиксирует актуальную организационную структуру HICKMET GROUP на уровне холдинга и определяет базовую архитектуру управления, на которую опираются:\nкарта бизнес-процессов;\nрегламенты по юридическим лицам;\nрегламенты по отделам;\nролевые регламенты;\nфинансовая и учетная модель.\nДокумент определяет:\nиз каких юридических лиц состоит холдинг;\nгде находится центр управления;\nкак распределены функции между компаниями;\nкакие принципы подчинения действуют внутри холдинга.\n2. Состав HICKMET GROUP\nHICKMET GROUP представляет собой холдинговую структуру, включающую следующие элементы:\n2.1. Собственники\nШамиев Игнат Ваитович\nДюсенов Айдос Мауленович\nСобственники определяют стратегию развития холдинга, утверждают ключевые управленческие решения и архитектуру управления.\n2.2. ТОО «Hickmet Travel»\nТОО «Hickmet Travel» является операционным и управляющим центром холдинга.\nВ данной компании сосредоточены:\nформирование и обеспечение турпродукта;\nфинансовое управление и учет;\nюридическое сопровождение;\nHR-управление;\nIT-инфраструктура;\nмаркетинг и бренд.\nТОО «Hickmet Travel» выполняет функцию централизованного управления холдингом.\n2.3. HICKMET GROUP SAUDI (DMC)\nHICKMET GROUP SAUDI (DMC) — юридическое лицо, зарегистрированное в Королевстве Саудовская Аравия.\nОсновное назначение:\nзакуп гостиничных ресурсов в КСА;\nвзаимодействие с локальными поставщиками;\nпродажа размещения (преимущественно ТОО «Hickmet Travel»).\nDMC является закупочным и операционным центром холдинга на территории КСА.\n2.4. VIP TRANSFER SAUDI\nVIP TRANSFER SAUDI является бизнес-направлением внутри HICKMET GROUP SAUDI (DMC).\nОсобенности:\nавтопарк (11 автомобилей) зарегистрирован на DMC;\nнаправление не выделено в отдельное юридическое лицо;\nосуществляет трансферы и транспортную логистику.\nСтратегическое управление направлением осуществляется на уровне собственника.\nФинансовый контроль осуществляется через ТОО «Hickmet Travel».\n2.5. Агентские компании\nВ структуру холдинга входят следующие агентские юридические лица:\nТОО «Hickmet Premium»\nТОО HT AKTAU (филиалы: Жанаозен, Атырау)\nTOO “Hickmet Turkistan”\nТОО \"HIC ASTANA\"\nТОО «Hickmet Abay»\nТОО «Hickmet Aktobe»\nАгентские компании выполняют коммерческую и клиентскую функцию:\nзаключают договор с клиентом;\nпринимают оплату;\nформируют группы;\nсопровождают паломников;\nнесут ответственность перед клиентом.\nАгентские компании работают в рамках единой управленческой модели холдинга и взаимодействуют с ТОО «Hickmet Travel» по B2B договору.\n3. Модель управления холдингом\nВ HICKMET GROUP применяется централизованная модель управления.\nКлючевые принципы:\nстратегические решения принимаются собственниками;\nоперационное и финансовое управление централизовано через ТОО «Hickmet Travel»;\nюридические лица действуют в рамках единой архитектуры управления;\nуправленческие и финансовые стандарты едины для всех компаний холдинга;\nперсональный состав может меняться, структура и принципы управления сохраняются.\n4. Принципы подчинения и ответственности\nВ HICKMET GROUP действуют следующие принципы:\nТОО «Hickmet Travel» является центром управленческого и финансового контроля;\nDMC и агентские компании функционируют в рамках утверждённой модели холдинга;\nстратегическое управление осуществляется на уровне собственников;\nфинансовый контроль централизован;\nделегирование функций не снимает ответственности с уровня управления;\nуправленческие решения принимаются в соответствии с закреплённой архитектурой.","net":"1.1. ОРГАНИЗАЦИОННАЯ СТРУКТУРА АГЕНТСКИХ ТОО HICKMET GROUP\n1. Назначение документа\nНастоящий документ определяет организационную модель агентских ТОО HICKMET GROUP.\nАгентские ТОО являются первым контуром взаимодействия с клиентами и выполняют функции продаж турпродукта HICKMET GROUP.\nДокумент устанавливает:\nместо агентских компаний в архитектуре холдинга;\nуправленческое и финансовое подчинение;\nграницы полномочий агентских компаний;\nединый подход к продажам и сопровождению клиентов;\nпорядок учета денежных операций.\nДокумент обязателен для применения всеми агентскими ТОО HICKMET GROUP.\n2. Роль агентских ТОО в HICKMET GROUP\nАгентские ТОО являются коммерческим (сбытовым) контуром холдинга.\nОни:\nосуществляют продажи турпродукта;\nзаключают договоры с клиентами;\nпринимают оплату;\nформируют группы;\nсопровождают клиента на всём цикле поездки — от продажи до полного завершения тура и возвращения из КСА;\nпередают данные в ТОО «Hickmet Travel».\nАгентские ТОО:\nне формируют турпродукт;\nне управляют размещением;\nне взаимодействуют напрямую с отелями или DMC;\nне исполняют операционную часть тура;\nне принимают обязательств перед поставщиками.\nВсе продукты, цены и условия утверждаются ТОО «Hickmet Travel».\n3. Перечень агентских ТОО\nК агентским компаниям холдинга относятся:\nТОО «Hickmet Premium»\nТОО \"HIC ASTANA\"\nТОО HT AKTAU\n(филиалы: Жанаозен, Атырау)\nTOO “Hickmet Turkistan”\nТОО «Hickmet Abay»\nТОО «Hickmet Aktobe»\nПеречень может дополняться решением собственников.\n4. МОДЕЛЬ УПРАВЛЕНИЯ АГЕНТСКИМИ ТОО\nУровни управления:\n1 уровень — Собственники холдинга\n2 уровень — Генеральный директор\n3 уровень — Региональный директор агентского ТОО\n4.1. Региональный директор\nРегиональный директор:\nподчиняется Генеральному директору;\nотвечает за выполнение плана продаж;\nотвечает за дисциплину и соблюдение регламентов;\nнесёт ответственность за результат региона;\nкоординирует работу ОП и ОЗ.\nРегиональный директор не формирует продукт и не вмешивается в операционную часть тура.\n4.2. Финансовое подчинение (двойной контур)\nВ агентских ТОО действует разделение:\nУправленческий контур\nОП и ОЗ подчиняются региональному директору.\nФинансовый контур\nБухгалтер и кассир:\nорганизационно находятся в регионе;\nфункционально подчиняются Финансовому директору ТОО «Hickmet Travel»;\nработают в рамках централизованной финансовой модели.\nПо вопросам учета и кассовой дисциплины приоритет имеет финансовый блок Travel.\n5. ТИПОВАЯ СТРУКТУРА АГЕНТСКОГО ТОО\nКаждое агентское ТОО включает четыре блока:\nБлок управления\nОтдел продаж (ОП)\nОтдел заботы (ОЗ)\nФинансовый блок\n5.1. Блок управления\nРоль:\nРегиональный директор\n5.2. Отдел продаж (ОП)\nНазначение\nПродажа утверждённого турпродукта в рамках единой цифровой архитектуры холдинга.\nФункции\n• обработка лидов;\n• консультации клиентов;\n• оформление договоров;\n• фиксация сделки;\n• передача корректных данных в ТОО «Hickmet Travel»;\n• контроль полноты данных по клиенту;\n• ведение всех этапов сделки в утверждённых информационных системах.\nЦифровая модель работы\nВ HICKMET GROUP действует единая цифровая архитектура:\nCRM-процессы и задачи — ведутся в Bitrix.\nУправленческий учет — ведётся централизованно в 1С ERP/УТ.\nРегламентированный учет — ведётся в 1С Бухгалтерия (БК).\nМенеджеры ОП обязаны:\n• вести весь бизнес-процесс сделки в Bitrix;\n• фиксировать все этапы работы с клиентом;\n• ставить и принимать задачи исключительно через Bitrix;\n• не использовать устные поручения и мессенджеры как систему управления;\n• передавать данные для учета в установленном формате;\n• обеспечивать корректность финансовых данных.\nФинансовая дисциплина\n• Любая сделка должна быть зафиксирована в Bitrix до момента оплаты.\n• Любая оплата должна быть отражена в учётной системе.\n• Отсутствие фиксации в системе приравнивается к отсутствию управленческого факта.\n• Проведение финансовых операций вне установленной цифровой модели запрещено.\nФинансовый блок ведёт регламентированный учет в 1С БК.\nУправленческий учет консолидируется в 1С ERP/УТ.\nРоли\n• Руководитель ОП (при наличии);\n• Менеджеры по продажам.\nОтветственность\nОП отвечает за:\n• корректность сделки;\n• корректность данных в Bitrix;\n• полноту передачи информации;\n• соблюдение цифровой дисциплины.\n5.3. Отдел заботы (ОЗ)\nНазначение\nКлиентское сопровождение с момента оформления сделки до возвращения клиента и закрытия тура.\nФункции\n• формирование групп;\n• сбор и проверка документов;\n• коммуникация с клиентами после продажи;\n• координация вылетов;\n• сопровождение клиентов во время поездки;\n• оперативная связь с операционным блоком Travel;\n• контроль возврата группы;\n• завершение тура в регионе;\n• фиксация всех этапов сопровождения в Bitrix.\nОЗ не:\n• не бронирует отели;\n• не взаимодействует напрямую с DMC;\n• не управляет размещением;\n• не принимает решений по продукту;\n• не изменяет условия пакета.\nРоли\n• Руководитель ОЗ (при наличии);\n• Менеджеры сопровождения;\n• Региональные координаторы групп.\n5.4. Финансовый блок агентского ТОО\nСостав\n• Бухгалтер агентского ТОО;\n• Кассир агентского ТОО.\nФункции\n• приём оплат (наличные / безнал / эквайринг);\n• оформление кассовых операций;\n• отражение данных в 1С БК;\n• передача данных в централизованный управленческий учет (1С ERP/УТ);\n• контроль первичных документов;\n• взаимодействие с финансовым блоком ТОО «Hickmet Travel».\nПодчинение\nФинансовые сотрудники:\n• организационно находятся в регионе;\n• функционально подчиняются Финансовому директору ТОО «Hickmet Travel»;\n• обязаны соблюдать единые финансовые регламенты холдинга.\nПо вопросам учета и кассовой дисциплины приоритет имеет финансовый контур Travel.\n6. Учётная модель\nВ HICKMET GROUP действует единая цифровая архитектура:\n• CRM и задачи — Bitrix;\n• Управленческий учет — 1С ERP/УТ;\n• Регламентированный учет — 1С БК.\nПринципы:\n• самостоятельный управленческий учет агентами запрещён;\n• все сделки должны быть зафиксированы в Bitrix;\n• все оплаты должны быть отражены в 1С БК;\n• данные синхронизируются в управленческий контур;\n• отсутствие фиксации приравнивается к отсутствию операции.\n7. Ограничения\nАгентским ТОО запрещено:\n• изменять турпродукт;\n• менять цены без утверждения;\n• взаимодействовать с поставщиками;\n• брать обязательства туроператора;\n• вести учет вне систем холдинга;\n• проводить операции без отражения в Bitrix и учетных системах.\n8. Принципы ответственности\n• Региональный директор отвечает за результат региона.\n• ОП отвечает за корректность продаж и данных сделки.\n• ОЗ отвечает за клиентское сопровождение до полного завершения тура.\n• Бухгалтер и кассир отвечают за корректность отражения денежных операций.\n• Финансовый контроль централизован через ТОО «Hickmet Travel».","ht":"1.2. ОРГАНИЗАЦИОННАЯ СТРУКТУРА ТОО «HICKMET TRAVEL»\n1. Назначение документа\nНастоящий документ определяет организационную структуру ТОО «Hickmet Travel», закрепляет управленческую и функциональную архитектуру компании и описывает её роль в системе HICKMET GROUP.\nТОО «Hickmet Travel» принимает сделки от агентских компаний и обеспечивает операционное исполнение турпродукта холдинга.\nДокумент закрепляет:\nместо ТОО «Hickmet Travel» в структуре HICKMET GROUP;\nвнутренние блоки и подразделения компании;\nраспределение зон ответственности;\nпринципы управленческого подчинения.\nДокумент является базой для разработки:\nрегламентов подразделений;\nролевых регламентов сотрудников;\nштатного расписания;\nфонда оплаты труда (ФОТ);\nсистемы KPI.\n2. Роль ТОО «Hickmet Travel» в HICKMET GROUP\nТОО «Hickmet Travel» является:\nоперационным и управляющим центром холдинга;\nединственным формирователем турпродукта;\nцентром финансового контроля;\nвладельцем управленческой архитектуры;\nвладельцем процессов взаимодействия с DMC;\nвладельцем управленческого учёта по продукту.\nТОО «Hickmet Travel» не является агентской компанией и не осуществляет массовые розничные продажи конечным клиентам (за исключением отдельных утверждённых случаев).\n3. Модель управления ТОО «Hickmet Travel»\nУправление ТОО «Hickmet Travel» осуществляется в рамках централизованной модели HICKMET GROUP.\nУровни управления:\n1 уровень — Собственники холдинга\n(стратегическое управление)\nОпределяют стратегию, ключевые направления развития и утверждают архитектуру управления.\n2 уровень — Генеральный директор\n(общий управленческий контроль)\nОсуществляет общее руководство ТОО «Hickmet Travel», координирует работу всех блоков и принимает управленческие решения.\n3 уровень — Руководители функциональных блоков\n(операционное управление по направлениям)\nВ структуре ТОО «Hickmet Travel» закреплены владельцы блоков:\nФинансовый директор — отвечает за финансовый блок, включая управленческий и регламентированный учет, бюджетирование, ДДС и финансовый контроль.\nРуководитель Отдела бронирования — отвечает за обеспечение продукта.\nРуководители функциональных блоков несут ответственность за результаты своих направлений и подчиняются Генеральному директору.\nФинансовый директор обладает самостоятельной зоной ответственности в пределах финансового блока и подчиняется Генеральному директору.\n4. БЛОЧНАЯ СТРУКТУРА ТОО «HICKMET TRAVEL»\nОрганизационная структура компании включает следующие блоки:\nБлок продукта\nОтдел бронирования (ОБ)\nФинансовый блок\nЮридический блок\nHR-блок\nIT-блок\nМаркетинг и бренд\n5. БЛОК ПРОДУКТА\nНазначение\nФормирование и развитие турпродукта холдинга.\nФункции\nразработка турпакетов (умра, хадж, туры);\nценообразование;\nанализ себестоимости;\nрасчет маржинальности;\nвзаимодействие с DMC;\nформирование продуктовой матрицы.\nРоли\nАналитик / Product Manager\n6. ОТДЕЛ БРОНИРОВАНИЯ (ОБ)\nНазначение\nОбеспечение турпродукта и работа с поставщиками.\nФункции\nбронирование отелей;\nвзаимодействие с DMC Saudi;\nоформление авиа- и Ж/Д билетов;\nвизовая поддержка;\nорганизация трансферов и автобусов;\nобеспечение хадж-наборов;\nконтроль сроков и подтверждений.\nНаправления внутри ОБ\nАвиа\nЖ/Д\nВизы\nОтели\nАвтобусы / групповая логистика\nVIP Transfer (как услуга пакета)\nХадж-наборы\n7. ФИНАНСОВЫЙ БЛОК\nВозглавляется Финансовым директором.\n7.1. Управленческий учёт (1С ERP/УТ)\nФункции:\nучет доходов и себестоимости;\nконтроль маржи;\nбюджетирование;\nДДС;\nуправленческая аналитика;\nконсолидация холдинга.\n7.2. Регламентированный учёт (1С Бухгалтерия)\nФормат: штат / аутсорсинг (First Company).\nФункции:\nналоговый учет;\nбухгалтерская отчетность;\nрасчет НДС;\nрасчеты с поставщиками;\nзарплата;\nкассовые операции.\nФинансовый директор обладает правом приостановки операций, противоречащих утверждённой финансовой модели.\n8. ЮРИДИЧЕСКИЙ БЛОК\nНазначение:\nдоговоры с агентами;\nдоговоры с DMC;\nдоговоры с поставщиками;\nпретензионная работа;\nсудебное сопровождение;\nрегуляторное сопровождение.\nЮридический блок обслуживает весь холдинг.\n9. HR-БЛОК\nНазначение:\nнайм персонала;\nкадровая политика;\nформирование штатной структуры;\nконтроль дисциплины;\nсистема KPI;\nобучение персонала.\nHR-функция централизована внутри ТОО «Hickmet Travel».\n10. IT-БЛОК\nНазначение:\nсопровождение 1С ERP/УТ;\nсопровождение Bitrix;\nцифровая инфраструктура;\nдоступы и безопасность;\nподдержка регионов и DMC.\n11. МАРКЕТИНГ И БРЕНД\nНазначение:\nстратегия бренда;\nрекламные кампании;\nлидогенерация;\nвизуальная политика;\nпродвижение агентской сети.\nМаркетинг централизован и работает в интересах всего холдинга.\n12. Принципы ответственности\nВ ТОО «Hickmet Travel» действуют следующие принципы:\nкаждый блок имеет владельца;\nзоны ответственности не пересекаются;\nкаждый процесс закреплён за конкретным подразделением;\nделегирование функций не снимает ответственности;\nотсутствие фиксации в системе приравнивается к отсутствию управленческого факта.","ksa":"1.3. ОРГАНИЗАЦИОННАЯ СТРУКТУРА HICKMET GROUP SAUDI (DMC)\n1. Назначение документа\nНастоящий документ фиксирует организационную структуру Hickmet Group Saudi (DMC) как отдельного юридического лица, осуществляющего деятельность на территории Королевства Саудовская Аравия.\nHickmet Group Saudi (DMC) обеспечивает локальную инфраструктуру тура и отвечает за отельный и локальный операционный контур HICKMET GROUP в КСА.\nДокумент определяет:\nроль DMC в структуре HICKMET GROUP;\nуровни управленческого подчинения;\nзоны ответственности подразделения;\nразграничение функций с ТОО «Hickmet Travel» и направлением VIP Transfer.\n2. Роль HICKMET GROUP SAUDI (DMC)\nHICKMET GROUP SAUDI (DMC) является юридическим лицом, зарегистрированным в Королевстве Саудовская Аравия.\nНазначение DMC:\nзакуп гостиничного фонда в КСА;\nуправление контрактами и квотами;\nбронирование и подтверждение отелей;\nвзаимодействие с локальными поставщиками;\nподтверждение факта оказанных услуг;\nпродажа размещения (преимущественно ТОО «Hickmet Travel»).\nDMC не занимается:\nразмещением паломников;\nклиентским сопровождением;\nтрансферами;\nлогистикой перемещений.\n3. Модель управления DMC\nУровни управления\n1 уровень — Собственники холдинга\n2 уровень — Генеральный директор\n3 уровень — Директор DMC Saudi\nДиректор DMC Saudi подчиняется Генеральному директору.\nФинансовый контроль деятельности DMC осуществляется централизованно через ТОО «Hickmet Travel».\n4. Структура DMC\n4.1. Отельный блок\nНазначение — обеспечение отельной части турпродукта в КСА.\nФункции:\nзаключение контрактов с отелями;\nуправление квотами;\nбронирование и подтверждение размещения;\nконтроль сроков и условий;\nдокументальное подтверждение оказанных услуг;\nпередача данных в Travel.\nРоли:\nДиректор DMC Saudi;\nМенеджеры по отелям (Мекка);\nМенеджеры по отелям (Медина);\nОперационный координатор (arrival / departure).","ksa-vt":"1.4. ОРГАНИЗАЦИОННАЯ СТРУКТУРА VIP TRANSFER\n1. Назначение документа\nНастоящий документ фиксирует организационную структуру направления VIP Transfer в рамках HICKMET GROUP.\nНаправление VIP Transfer обеспечивает индивидуальные транспортные услуги для клиентов, заказавших соответствующий сервис.\nДокумент определяет:\nстатус направления в структуре HICKMET GROUP;\nмодель управления направлением;\nорганизационную структуру;\nразграничение ответственности между участниками процесса.\n2. Статус направления\nVIP Transfer:\nне является отдельным юридическим лицом;\nдействует как самостоятельное бизнес-направление холдинга;\nавтопарк (11 автомобилей) юридически зарегистрирован на HICKMET GROUP SAUDI;\nимеет отдельный операционный и управленческий контур.\nНесмотря на регистрацию транспорта на DMC, VIP Transfer управляется как отдельная структура.\n3. Роль VIP Transfer в холдинге\nНазначение:\nобеспечение трансферов в КСА;\nлогистика перемещений;\nуправление автопарком;\nвыполнение индивидуальных и групповых заказов.\n4. Модель управления VIP Transfer\nУровни управления:\n1 уровень — Собственники холдинга\n2 уровень — Генеральный директор\n3 уровень — Управляющий VIP Transfer\nФинансовый контроль осуществляется централизованно через ТОО «Hickmet Travel».\n5. Структура VIP Transfer\n5.1. Управляющий VIP Transfer\nОтвечает за:\nстратегию направления;\nоперационную эффективность;\nзагрузку автопарка;\nконтроль затрат;\nдисциплину водителей;\nоперационную отчётность.\n5.2. Диспетчер\nФункции:\nприём заявок;\nпланирование маршрутов;\nраспределение машин;\nконтроль исполнения рейсов.\n5.3. Водители\nФункции:\nисполнение рейсов;\nсоблюдение регламентов сервиса;\nотчётность по ГСМ;\nсоблюдение стандартов бренда.\n6. Принципиальное разграничение\nDMC — отели и локальные контракты\nVIP Transfer — транспорт\nTravel — продукт, размещение паломников и финконтроль\nЭто три разных операционных контура."};
+  let db = {};
+  try { db = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+  Object.entries(docs).forEach(([id, text]) => {
+    if (!db[id]) db[id] = {};
+    if (!db[id].rules) db[id].rules = text;
+  });
+  localStorage.setItem(KEY, JSON.stringify(db));
+  localStorage.setItem(INIT_KEY, '1');
+})();
+</script>
+<script>
+(function(){
+  const KEY = 'hikmet-org-v2';
+  const INIT_KEY = 'hikmet-org-v2-init-bizpro';
+  if (localStorage.getItem(INIT_KEY)) return;
+  const docs = {"root":"2.0. СКВОЗНАЯ КАРТА БИЗНЕС-ПРОЦЕССОВ HICKMET GROUP (TO-BE)\nНастоящий документ определяет целевую модель движения клиента, продукта и финансовых потоков внутри HICKMET GROUP.\nДокумент применяется для:\n• построения единой архитектуры бизнес-процессов HICKMET GROUP\n• внедрения и синхронизации цифровых систем Bitrix, 1С ERP / УТ и 1С Бухгалтерия\n• разделения зон ответственности между агентским, операционным и финансовым контурами\n• обеспечения прозрачности операционной и финансовой деятельности\n• формирования основы управленческой аналитики и принятия управленческих решений\nСквозная модель применяется независимо от:\n• юридических лиц\n• конкретных сотрудников\n• регионов присутствия\n1. ОБЩАЯ ЛОГИКА СКВОЗНОГО ПРОЦЕССА\nБизнес-процесс HICKMET GROUP строится по следующей последовательности этапов:\nЛид → Продажа → Передача в исполнение → Исполнение → Финансы и учёт → Аналитика → Управленческое решение\nКаждый этап процесса имеет:\n• вход\n• ответственный контур\n• систему фиксации\n• выход\nНи один этап процесса не может быть пропущен.\n2. ЭТАП 1. ЛИД (ВХОД В СИСТЕМУ)\nСуть этапа\nПоявление потенциального клиента и его фиксация в системе продаж.\nИсточники лидов\nЛиды могут поступать из следующих каналов:\n• онлайн-каналы\n• рекомендации\n• офлайн-обращения\n• партнёрские каналы\n• повторные обращения клиентов\nКлючевые действия\n• приём обращения клиента\n• первичная квалификация клиента\n• фиксация лида в CRM Bitrix\n• указание источника лида\n• закрепление лида за ответственным менеджером\nПринципиальные правила\n• лид считается существующим только после фиксации в CRM Bitrix\n• устные лиды не признаются\n• фиксация в системе имеет приоритет над устными договорённостями\n• первый контакт с клиентом должен быть выполнен в течение 15 минут после поступления заявки\n• на данном этапе отсутствуют денежные обязательства\nВыход этапа\nЗафиксированный и квалифицированный лид.\n3. ЭТАП 2. ПРОДАЖА (АГЕНТСКИЙ КОНТУР)\nСуть этапа\nПревращение лида в подтверждённую сделку.\nПродажи осуществляются агентскими компаниями HICKMET GROUP.\nКлючевые действия\n• фиксация сделки в CRM Bitrix\n• создание клиента в системе 1С ERP / УТ\n• создание заказа клиента\n• выбор и фиксация турпакета\n• приём оплаты клиента\n• привязка оплаты к заказу клиента в 1С ERP / УТ\n• автоматическая синхронизация данных между системами\nПринципиальные правила\n• агент продаёт турпродукт, но не формирует его\n• агент принимает оплату, но не формирует себестоимость\n• продажа считается завершённой только после оплаты\n• факт оплаты подтверждается кассиром или бухгалтерией\n• менеджер продаж не подтверждает оплату самостоятельно\n• все действия и изменения фиксируются в системе\nВыход этапа\n• создан клиент в системе 1С ERP / УТ\n• создан заказ клиента\n• выбран и зафиксирован турпакет\n• оплата привязана к заказу клиента\n• данные синхронизированы между системами\n4. ЭТАП 3. ПЕРЕДАЧА В ИСПОЛНЕНИЕ (HICKMET TRAVEL)\nСуть этапа\nПередача операционной ответственности за обеспечение тура туроператору — ТОО «Hickmet Travel».\nКлючевые действия\n• передача заказа клиента в операционный контур\n• проверка полноты данных клиента\n• подтверждение принятия сделки в работу\n• открытие операционного сопровождения тура\nПринципиальные правила\n• передача клиента в исполнение допускается только после подтверждения оплаты\n• все данные клиента должны быть полностью заполнены\n• агентские компании сохраняют коммуникацию с клиентом\n• операционная ответственность за обеспечение тура переходит к Hickmet Travel\nВыход этапа\nКлиент принят в операционный контур исполнения.\n5. ЭТАП 4. ИСПОЛНЕНИЕ (ОПЕРАЦИОННЫЙ КОНТУР)\nСуть этапа\nФактическое обеспечение и исполнение услуг тура.\nИсполнение осуществляется операционными подразделениями Hickmet Travel и партнёрами.\nКлючевые действия\n• бронирование авиа- и Ж/Д билетов\n• оформление виз\n• бронирование отелей через Hickmet Group Saudi (DMC)\n• распределение клиентов по номерам (rooming)\n• организация наземной логистики\n• координация трансферов и автобусов\n• подготовка размещения и инфраструктуры тура\n• сопровождение паломников во время поездки\nПринципиальные правила\n• операционный контур не управляет денежными потоками\n• операционный контур не рассчитывает прибыль\n• операционный контур фиксирует факты оказанных услуг\nВыход этапа\nПодтверждённые факты оказанных услуг.\n6. ЭТАП 5. ФИНАНСЫ И УЧЁТ\nСуть этапа\nОтражение фактов исполнения тура в финансовой системе и формирование финансового результата.\nЦифровая архитектура учета и процессов\nВ HICKMET GROUP применяется единая цифровая архитектура управления бизнес-процессами и учета.\n1С ERP / УТ — система управленческого учета\nОсновная система управленческого учета компании.\nФункции системы:\n• первичная фиксация клиентов\n• создание заказов клиентов\n• отражение оплат\n• отражение себестоимости услуг\n• фиксация обязательств перед поставщиками\n• формирование управленческих данных\n1С ERP / УТ является основным источником управленческих данных компании.\n1С Бухгалтерия — система регламентированного учета\nИспользуется для ведения бухгалтерского и налогового учета.\nДанные в систему поступают через автоматическую синхронизацию из 1С ERP / УТ.\nBitrix — CRM-система управления бизнес-процессами\nCRM Bitrix используется как система управления операционными задачами и взаимодействием между подразделениями.\nОсновные функции системы:\n• фиксация лидов и сделок\n• управление статусами сделок\n• постановка и контроль выполнения задач\n• автоматическая передача задач между подразделениями\n• фиксация коммуникации с клиентами\nВсе межподразделенческие взаимодействия фиксируются через задачи в CRM Bitrix.\nКлючевые действия\n• фиксация поступлений денежных средств\n• фиксация обязательств перед поставщиками\n• отражение себестоимости услуг\n• формирование финансового результата по туру\n• закрытие тура в учетной системе\nПринципиальные правила\n• 1С ERP / УТ является основной системой управленческого учета\n• данные синхронизируются между системами\n• данные во всех системах должны совпадать\n• любое расхождение данных подлежит обязательной проверке и устранению\n• все операции должны быть зафиксированы в системе\n• отсутствие фиксации операции означает её отсутствие\n• использование внешних таблиц (Excel, Google Sheets и др.) в качестве системы учета запрещено\nВыход этапа\nФинансовый результат по туру.\n7. ЭТАП 6. АНАЛИТИКА И КОНТРОЛЬ\nСуть этапа\nПреобразование данных учета в управленческую аналитику.\nКлючевые действия\n• анализ маржинальности турпродукта\n• анализ отклонений план / факт\n• анализ эффективности продаж\n• анализ загрузки регионов\n• подготовка управленческих отчетов\nПринципиальные правила\n• аналитика строится исключительно на данных 1С ERP / УТ\n• субъективные оценки без подтвержденных данных не используются\n• управленческие отчеты являются основой для принятия решений\nВыход этапа\nОбъективная картина эффективности бизнеса.\n8. ЭТАП 7. УПРАВЛЕНЧЕСКОЕ РЕШЕНИЕ\nСуть этапа\nИспользование аналитики для управления бизнесом.\nКлючевые действия\n• корректировка турпродукта\n• изменение ценовой политики\n• запуск или остановка направлений\n• корректировка KPI\n• инициирование изменений через регламент Change Management\nПринципиальные правила\n• решения принимаются на основании аналитики\n• любое изменение фиксируется\n• закрытые туры используются как база для стратегических решений\nВыход этапа\nУправляемое развитие бизнеса.\n9. ПРИНЦИПЫ СКВОЗНОЙ АРХИТЕКТУРЫ\nВ HICKMET GROUP применяется принцип функционального разделения процессов.\nПродажа ≠ Исполнение ≠ Учёт ≠ Аналитика → Управленческие решения\nКаждый этап процесса имеет:\n• чёткую зону ответственности\n• систему фиксации\n• формализованный вход и выход\nЛюбая операция считается совершённой только после её фиксации в системе.\nОтсутствие фиксации операции означает отсутствие управленческого факта.","net":"2.1. КАРТА ПРОЦЕССОВ АГЕНТСКИХ ПРОДАЖ HICKMET GROUP (TO-BE)\nНазначение карты\nНастоящий документ описывает целевой процесс агентских продаж HICKMET GROUP — от первого контакта с клиентом до передачи сделки в операционный контур исполнения.\nКарта процессов применяется для:\n• стандартизации работы агентских компаний;\n• разделения ответственности между ОП, ОЗ и Hickmet Travel;\n• внедрения цифровых процессов в CRM Bitrix и 1С ERP / УТ;\n• обеспечения прозрачности продаж и клиентского сопровождения.\nГраницы процесса\nНачало процесса:\nвходящий лид от клиента.\nОкончание процесса:\nпередача клиента и сделки в операционный контур ТОО «Hickmet Travel».\nЭТАП 1. ПОЛУЧЕНИЕ ЛИДА\nСуть этапа\nВход потенциального клиента в агентский контур продаж.\nИсточники лидов\n• онлайн-каналы;\n• офлайн-обращения;\n• рекомендации клиентов;\n• партнёрские каналы;\n• повторные обращения.\nКлючевые действия\n• приём обращения клиента;\n• фиксация лида в CRM Bitrix;\n• первичная квалификация клиента;\n• определение типа тура, дат и параметров поездки;\n• закрепление лида за менеджером отдела продаж (ОП).\nПравила этапа\n• незарегистрированный лид в системе считается отсутствующим;\n• один лид закрепляется за одним ответственным менеджером;\n• на этапе лида отсутствуют финансовые обязательства.\nВыход этапа\nЗафиксированный и квалифицированный лид.\nЭТАП 2. КОНСУЛЬТАЦИЯ И ПОДБОР ПАКЕТА (ОП)\nСуть этапа\nПодбор подходящего турпакета на основе потребностей клиента.\nКлючевые действия\n• консультация клиента;\n• презентация турпродукта HICKMET GROUP;\n• выбор пакета (HIKMA / IZI / NIYET / VIP);\n• согласование дат поездки и условий участия;\n• ответы на вопросы клиента.\nПравила этапа\n• агент использует только утверждённые турпакеты;\n• состав пакетов изменять запрещено;\n• менеджер продаж не рассчитывает себестоимость тура.\nВыход этапа\nВыбранный и согласованный турпакет.\nЭТАП 3. ПОДТВЕРЖДЕНИЕ СДЕЛКИ\nСуть этапа\nФормирование договорённости о покупке тура.\nКлючевые действия\n• подтверждение намерения клиента приобрести тур;\n• согласование способа оплаты;\n• фиксация условий сделки в CRM Bitrix.\nПравила этапа\n• продажа считается завершённой только после оплаты;\n• устные подтверждения не считаются продажей.\nВыход этапа\nПодтверждённая сделка, ожидающая оплаты.\nЭТАП 4. ОФОРМЛЕНИЕ ПРОДАЖИ И ОПЛАТЫ\nСуть этапа\nФиксация продажи в системе учета и получение оплаты клиента.\nКлючевые действия\n• создание клиента в системе 1С ERP / УТ;\n• создание заказа клиента;\n• выбор турпакета в заказе;\n• приём оплаты клиента (наличный или безналичный расчёт);\n• привязка оплаты к заказу клиента;\n• синхронизация данных между 1С ERP / УТ, Bitrix и 1С Бухгалтерией.\nПравила этапа\n• оплата фиксируется только через финансовый контур;\n• менеджер продаж не подтверждает оплату самостоятельно;\n• каждая оплата должна быть отражена в системе.\nВыход этапа\nОформленная и оплаченная продажа.\nЭТАП 5. ПЕРЕДАЧА КЛИЕНТА В ОТДЕЛ ЗАБОТЫ (ОЗ)\nСуть этапа\nПередача клиента из отдела продаж в контур клиентского сопровождения.\nКлючевые действия\n• перевод сделки в статус сопровождения;\n• автоматическая постановка задачи в CRM Bitrix для ОЗ;\n• передача информации о клиенте и поездке;\n• начало сопровождения клиента.\nПравила этапа\n• после передачи ответственность за клиента переходит в ОЗ;\n• все коммуникации с клиентом фиксируются в CRM Bitrix;\n• взаимодействие между подразделениями осуществляется через задачи в системе.\nВыход этапа\nКлиент принят в контур сопровождения.\nЭТАП 6. ПОДГОТОВКА КЛИЕНТА К ТУРУ (ОЗ)\nСуть этапа\nПодготовка клиента к поездке и сбор необходимых данных.\nКлючевые действия\n• коммуникация с клиентом после продажи;\n• сбор документов;\n• формирование групп;\n• постановка задач другим подразделениям (визы, бронирование и др.);\n• контроль готовности клиента к поездке.\nПравила этапа\n• все задачи между подразделениями фиксируются через CRM Bitrix;\n• ОЗ не бронирует услуги и не взаимодействует с поставщиками;\n• ОЗ обеспечивает корректность данных клиента.\nВыход этапа\nКлиент полностью подготовлен к передаче в операционный контур.\nЭТАП 7. ПЕРЕДАЧА В HICKMET TRAVEL\nСуть этапа\nФормальный переход ответственности за исполнение тура к туроператору.\nКлючевые действия\n• передача данных клиента и заказа в операционный контур;\n• проверка полноты информации;\n• фиксация статуса «Передано в Travel»;\n• подтверждение приёма сделки.\nПравила этапа\n• после передачи агентский контур не управляет исполнением тура;\n• любые изменения осуществляются через Hickmet Travel;\n• ответственность за исполнение тура переходит к туроператору.\nВыход этапа\nКлиент передан в операционный контур ТОО «Hickmet Travel».\nКЛЮЧЕВЫЕ ПРИНЦИПЫ АГЕНТСКОГО ПРОЦЕССА\nВ HICKMET GROUP действует следующее разделение функций:\n• агентские ТОО — продажи и клиентское сопровождение;\n• Hickmet Travel — операционное обеспечение услуг;\n• DMC Saudi — локальная инфраструктура в КСА;\n• VIP Transfer — индивидуальные транспортные услуги.\nДополнительно действуют следующие принципы:\n• агент продаёт, но не исполняет тур;\n• агент принимает оплату, но не рассчитывает себестоимость;\n• сопровождение клиента осуществляется отделом заботы;\n• все действия фиксируются в цифровых системах;\n• фиксация в системе имеет приоритет над устными договорённостями.\nФИНАЛЬНЫЙ РЕЗУЛЬТАТ ПРОЦЕССА\n• клиент продан;\n• оплата получена и зафиксирована;\n• клиент подготовлен к поездке;\n• данные переданы в операционный контур;\n• ответственность корректно передана Hickmet Travel.","ht":"2.2. КАРТА ОПЕРАЦИОННЫХ ПРОЦЕССОВ HICKMET TRAVEL (TO-BE)\nНазначение карты\nНастоящий документ описывает целевой операционный процесс исполнения турпродукта HICKMET GROUP после передачи сделки из агентского контура.\nКарта процессов применяется для:\n• стандартизации операционной деятельности Hickmet Travel;\n• разделения ответственности между подразделениями исполнения;\n• координации взаимодействия с DMC Saudi и VIP Transfer;\n• обеспечения корректной фиксации фактов оказанных услуг.\nГраницы процесса\nНачало процесса:\nпередача сделки из агентского контура HICKMET GROUP.\nОкончание процесса:\nфактическое завершение тура и передача данных в контур учета.\nЭТАП 1. ПРИЁМ СДЕЛКИ В ОПЕРАЦИОННЫЙ КОНТУР\nСуть этапа\nФормальное принятие ответственности за исполнение тура.\nКлючевые действия\n• получение данных клиента и заказа;\n• проверка полноты информации;\n• подтверждение принятия сделки в работу;\n• открытие операционного сопровождения тура.\nПравила этапа\n• Hickmet Travel не принимает неполные сделки;\n• ответственность за исполнение тура переходит к Travel;\n• все данные должны быть корректно отражены в системе.\nВыход этапа\nСделка принята в операционный контур.\nЭТАП 2. ФОРМИРОВАНИЕ ОПЕРАЦИОННОЙ ПОТРЕБНОСТИ\nСуть этапа\nОпределение потребности в услугах для исполнения тура.\nКлючевые действия\n• анализ состава группы;\n• определение потребности в отелях;\n• формирование rooming list (распределение по номерам);\n• определение потребности в транспорте;\n• подготовка заявок на услуги.\nПравила этапа\n• формирование потребности осуществляется централизованно;\n• данные должны соответствовать проданному пакету;\n• любые изменения фиксируются.\nВыход этапа\nСформированная операционная потребность.\nЭТАП 3. ОБЕСПЕЧЕНИЕ УСЛУГ (ОБ)\nСуть этапа\nОбеспечение тура всеми необходимыми услугами.\nОсновная роль этапа выполняется Отделом бронирования (ОБ) Hickmet Travel.\nКлючевые действия\n• бронирование авиа билетов;\n• бронирование Ж/Д билетов (при необходимости);\n• оформление виз;\n• бронирование отелей;\n• координация транспортной логистики;\n• подтверждение услуг у поставщиков.\nПравила этапа\n• ОБ обеспечивает услуги, но не управляет клиентом;\n• все бронирования фиксируются в системе;\n• каждый менеджер ОБ отвечает за закрепленный участок поставщиков.\nВыход этапа\nПодтвержденные бронирования услуг.\nЭТАП 4. ОБЕСПЕЧЕНИЕ РАЗМЕЩЕНИЯ (DMC)\nСуть этапа\nОбеспечение размещения клиентов в отелях на территории КСА.\nУчастник этапа\nHickmet Group Saudi (DMC)\nКлючевые действия\n• закуп и подтверждение отелей;\n• взаимодействие с отелями;\n• подтверждение квот;\n• передача данных о размещении.\nПравила этапа\n• DMC обеспечивает инфраструктуру размещения;\n• DMC не управляет клиентами;\n• все услуги подтверждаются документально.\nВыход этапа\nПодтвержденное размещение клиентов.\nЭТАП 5. ЛОКАЛЬНАЯ ЛОГИСТИКА И ИНФРАСТРУКТУРА\nСуть этапа\nОрганизация наземной инфраструктуры тура на территории КСА.\nКлючевые действия\n• координация автобусов для групп;\n• планирование трансферов;\n• подготовка ключей от номеров;\n• подготовка инфраструктуры размещения.\nПравила этапа\n• все операционные действия координируются заранее;\n• отклонения фиксируются и передаются в Travel.\nВыход этапа\nГотовая инфраструктура для исполнения тура.\nЭТАП 6. СОПРОВОЖДЕНИЕ ТУРА (ГИДЫ)\nСуть этапа\nФактическое сопровождение клиентов во время поездки.\nСопровождение осуществляется подразделением гидов, работающим с HICKMET GROUP на аутсорсинговой основе.\nТипы гидов\nГиды групп\n• духовное сопровождение групповых туров\n• работа с паломниками\nVIP-гиды\n• сопровождение клиентов VIP-пакетов\nТехнические гиды\n• операционная координация\n• подготовка ключей в отелях\n• координация автобусов и логистики\nКлючевые действия\n• встреча клиентов в аэропорту;\n• сопровождение групп;\n• контроль программы тура;\n• решение операционных вопросов;\n• сопровождение клиентов до вылета.\nПравила этапа\n• гиды сопровождают, но не принимают деньги;\n• гиды не меняют программу тура;\n• гиды фиксируют факты оказанных услуг.\nВыход этапа\nТур проведен.\nЭТАП 7. VIP TRANSFER (ДЛЯ VIP-КЛИЕНТОВ)\nСуть этапа\nОбеспечение индивидуальных транспортных услуг для VIP-клиентов.\nУчастник процесса\nVIP Transfer\nКлючевые действия\n• получение информации о клиентах;\n• планирование маршрутов;\n• предоставление автомобилей;\n• координация поездок;\n• сопровождение VIP-гидом (при необходимости).\nПравила этапа\n• услуги оказываются только для клиентов, заказавших сервис;\n• все поездки фиксируются.\nВыход этапа\nVIP-клиенты обслужены.\nЭТАП 8. ЗАВЕРШЕНИЕ ТУРА\nСуть этапа\nФактическое завершение тура.\nКлючевые действия\n• подтверждение завершения программы;\n• фиксация фактов оказанных услуг;\n• передача данных в контур учета;\n• закрытие операционного сопровождения.\nПравила этапа\n• закрытие тура возможно только после фиксации всех услуг;\n• данные передаются полностью;\n• изменения после закрытия возможны только через регламент изменений.\nВыход этапа\nТур завершён операционно.\nКЛЮЧЕВЫЕ ПРИНЦИПЫ ОПЕРАЦИОННОГО ПРОЦЕССА\nВ HICKMET GROUP действует разделение функций:\n• агентские ТОО — продажи и клиентское сопровождение;\n• Hickmet Travel — операционное обеспечение услуг;\n• DMC Saudi — отельная инфраструктура;\n• VIP Transfer — транспортные услуги.\nДополнительно действуют следующие принципы:\n• операционный контур формирует факты оказания услуг;\n• операционный контур не управляет денежными потоками;\n• операционный контур не рассчитывает прибыль.\nФИНАЛЬНЫЙ РЕЗУЛЬТАТ ПРОЦЕССА\n• тур проведен;\n• услуги оказаны;\n• факты исполнения зафиксированы;\n• данные переданы в управленческий учет.","ksa":"2.3. КАРТА ПРОЦЕССОВ DMC SAUDI (TO-BE)\nНазначение карты\nНастоящий документ описывает целевой процесс работы Hickmet Group Saudi (DMC) по обеспечению размещения и локальной инфраструктуры туров HICKMET GROUP на территории Королевства Саудовская Аравия.\nКарта процессов применяется для:\n• стандартизации взаимодействия между Hickmet Travel и DMC Saudi;\n• обеспечения корректного подтверждения услуг размещения;\n• фиксации фактов исполнения услуг;\n• передачи данных в управленческий контур учета.\nГраницы процесса\nНачало процесса\nпоступление заявки на услуги размещения и локальной инфраструктуры\n(от Hickmet Travel или других клиентов DMC).\nОкончание процесса\nподтверждённые факты оказанных услуг переданы в операционный и учётный контур.\nЭТАП 1. ПОЛУЧЕНИЕ ЗАЯВКИ\nСуть этапа\nПолучение и регистрация заявки на услуги размещения.\nКлючевые действия\n• получение заявки на услуги размещения;\n• проверка полноты данных (группа, даты, категории номеров);\n• проверка доступности размещения;\n• подтверждение возможности исполнения.\nПравила этапа\n• заявки могут поступать от Hickmet Travel и других клиентов DMC;\n• заявки от агентских компаний HICKMET GROUP принимаются через Hickmet Travel;\n• заявка считается принятой только после подтверждения возможности исполнения.\nВыход этапа\nподтверждённая заявка.\nЭТАП 2. ПОДТВЕРЖДЕНИЕ УСЛУГ\nСуть этапа\nОбеспечение и подтверждение услуг размещения у отелей.\nКлючевые действия\n• подтверждение бронирования отелей;\n• взаимодействие с отелями;\n• согласование условий размещения;\n• фиксация лимитов и обязательств.\nПравила этапа\n• DMC подтверждает размещение, но не управляет продажными ценами;\n• изменения условий согласуются с Hickmet Travel;\n• все подтверждения фиксируются.\nВыход этапа\nПодтверждённые услуги размещения.\nЭТАП 3. ИСПОЛНЕНИЕ УСЛУГ\nСуть этапа\nФактическое обеспечение размещения клиентов во время тура.\nКлючевые действия\n• контроль размещения клиентов;\n• взаимодействие с отелями;\n• локальная координация размещения и взаимодействие с отелями;\n• фиксация отклонений и инцидентов.\nПравила этапа\n• DMC не взаимодействует с клиентскими оплатами;\n• любые отклонения фиксируются как операционные факты.\nВыход этапа\nФактически оказанные услуги размещения.\nЭТАП 4. ПЕРЕДАЧА ФАКТОВ В УЧЁТ\nСуть этапа\nПередача подтверждённых фактов исполнения услуг в контур учета.\nКлючевые действия\n• подтверждение факта оказания услуг;\n• передача данных в Hickmet Travel;\n• фиксация закрытия локального участка.\nПравила этапа\n• передаются только подтверждённые факты;\n• корректировки осуществляются через регламент Change Management.\nВыход этапа\nФакты оказанных услуг переданы в учет.\nПринципы работы DMC\nDMC обеспечивает размещение и локальную инфраструктуру туров;\nDMC может оказывать услуги как компаниям HICKMET GROUP, так и сторонним клиентам;\nв рамках турпродукта HICKMET GROUP DMC действует как поставщик услуг для Hickmet Travel;\nценообразование турпродукта HICKMET GROUP осуществляется на уровне туроператора (Hickmet Travel);\nDMC фиксирует факты оказанных услуг и передает данные в операционный и учетный контур.\nФИНАЛЬНЫЙ РЕЗУЛЬТАТ ПРОЦЕССА\n• размещение клиентов обеспечено;\n• услуги подтверждены;\n• факты переданы в контур учета.","ksa-vt":"2.4. КАРТА ПРОЦЕССОВ VIP TRANSFER (TO-BE)\nНазначение карты\nНастоящий документ описывает целевой процесс оказания услуг VIP Transfer в рамках HICKMET GROUP.\nVIP Transfer обеспечивает индивидуальные транспортные услуги для клиентов, заказавших соответствующий сервис.\nГраницы процесса\nНачало процесса:\nподтверждённая заявка на VIP-трансфер, поступившая от Hickmet Travel или Отдела заботы (ОЗ).\nОкончание процесса:\nподтверждённый факт выполненной услуги передан в операционный и учетный контур.\nЭТАП 1. ПОЛУЧЕНИЕ ЗАЯВКИ\nСуть этапа\nПолучение и подтверждение заявки на VIP-трансфер.\nКлючевые действия\n• получение заявки на VIP-трансфер;\n• проверка данных клиента (дата прилёта, аэропорт, маршрут);\n• проверка типа услуги (VIP пакет, индивидуальный трансфер);\n• подтверждение возможности исполнения.\nПравила этапа\n• заявки принимаются через операционный контур HICKMET GROUP;\n• заявки фиксируются в системе управления задачами.\nВыход этапа\nПодтверждённая заявка.\nЭТАП 2. ПЛАНИРОВАНИЕ РЕЙСА\nСуть этапа\nПодготовка выполнения трансфера.\nКлючевые действия\n• назначение автомобиля;\n• назначение водителя;\n• планирование маршрута;\n• координация с VIP-гидом (при необходимости).\nПравила этапа\n• назначение выполняет диспетчер;\n• водитель не принимает управленческих решений.\nВыход этапа\nГотовность к выполнению рейса.\nЭТАП 3. ВЫПОЛНЕНИЕ ТРАНСФЕРА\nСуть этапа\nФактическое оказание услуги транспортировки.\nКлючевые действия\n• встреча клиента;\n• выполнение трансфера;\n• координация маршрута;\n• взаимодействие с VIP-гидом;\n• фиксация факта выполнения услуги.\nПравила этапа\n• водитель не принимает оплату;\n• любые отклонения фиксируются.\nВыход этапа\nВыполненный трансфер.\nЭТАП 4. ПЕРЕДАЧА ФАКТОВ В УЧЁТ\nСуть этапа\nФиксация результата оказанной услуги.\nКлючевые действия\n• подтверждение выполненных рейсов;\n• передача данных в управленческий контур учета;\n• закрытие логистического участка.\nПравила этапа\n• передаются только подтверждённые факты;\n• корректировки осуществляются через регламент Change Management.\nВыход этапа\nФакты выполненных рейсов переданы в учет.\nКЛЮЧЕВЫЕ ПРИНЦИПЫ VIP TRANSFER\n• VIP Transfer обеспечивает индивидуальные транспортные услуги для клиентов HICKMET GROUP;\n• услуги оказываются только клиентам, заказавшим VIP-сервис;\n• заявки поступают через операционный контур компании;\n• подразделение не занимается продажами турпродукта;\n• подразделение не работает с оплатами клиентов;\n• подразделение фиксирует факты оказанных услуг и передает данные в операционный и учетный контур.\nФИНАЛЬНЫЙ РЕЗУЛЬТАТ ПРОЦЕССА\n• трансфер выполнен;\n• услуги подтверждены;\n• данные переданы в учет;\n• участок готов к закрытию тура."};
+  let db = {};
+  try { db = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+  Object.entries(docs).forEach(([id, text]) => {
+    if (!db[id]) db[id] = {};
+    if (!db[id].reglament) db[id].reglament = text;
+  });
+  localStorage.setItem(KEY, JSON.stringify(db));
+  localStorage.setItem(INIT_KEY, '1');
+})();
+</script>
+<script>
+(function(){
+  const KEY = 'hikmet-org-v2';
+  const INIT_KEY = 'hikmet-org-v2-init-reglament';
+  if (localStorage.getItem(INIT_KEY)) return;
+  const docs = {"root":"3.0 ОБЩИЙ РЕГЛАМЕНТ HICKMET GROUP\n1. Назначение документа\nНастоящий регламент является базовым нормативным документом системы управления HICKMET GROUP и устанавливает единые принципы управления холдингом.\nРегламент определяет:\n– архитектуру управления и иерархию ответственности\n– систему регламентов и их приоритет\n– распределение зон ответственности\n– управленческие контуры холдинга\n– принципы фиксации действий и контроля\nВсе последующие регламенты HICKMET GROUP разрабатываются и применяются исключительно в соответствии с настоящим документом.\n2. Статус регламента и приоритет\n2.1 Настоящий регламент имеет высший приоритет в системе регламентов HICKMET GROUP.\n2.2 В случае противоречий:\n– между регламентами разных уровней применяется регламент более высокого уровня\n– между регламентом и устной договорённостью применяется регламент\n– между действием и отсутствием фиксации считается, что действие не совершалось\n2.3 Любые исключения из настоящего регламента допускаются только по решению учредителя холдинга.\n3. Архитектура управления HICKMET GROUP\nВ HICKMET GROUP применяется централизованная модель управления.\n3.1 Уровни управления\n1 уровень — Учредитель\nОтвечает за:\n– стратегию развития холдинга\n– инвестиционные решения\n– масштабирование бизнеса\n– утверждение финансовой модели\n– утверждение маркетинговой стратегии\n– утверждение рекламных бюджетов\n– контроль выполнения ключевых показателей\n2 уровень — Генеральный директор\nОтвечает за коммерческий и операционный результат холдинга.\nВ зоне ответственности:\n– формирование турпродукта\n– переговоры с авиакомпаниями и отелями\n– формирование ценовой политики\n– выполнение плана продаж\n– выполнение плана выручки\n– управление операционными подразделениями\nПод управлением Генерального директора находятся:\nОтдел продаж (ОП)\nОтдел бронирования (ОБ)\nОтдел заботы (ОЗ)\nГиды\nГенеральный директор также отвечает за:\n– качество сервиса\n– исполнение туров\n– операционную дисциплину\nCRM Bitrix\nСистема Bitrix24 используется как единая CRM-система управления продажами.\nГенеральный директор отвечает за:\n– организацию работы в Bitrix\n– контроль фиксации всех сделок\n– контроль этапов продаж\n– дисциплину работы сотрудников в CRM\n3 уровень — Финансовый директор\nФинансовый директор отвечает за весь финансовый контур холдинга.\nФинансовый блок включает два направления:\n– управленческий учет\n– регламентированный учет\n4. Управленческие контуры HICKMET GROUP\nУправление холдингом осуществляется через систему контуров.\n4.1 Операционный контур\nФункции:\n– формирование турпродукта\n– организация туров\n– сопровождение клиентов\n– исполнение услуг\nВ контур входят:\nАгентские компании\nТуроператор Hickmet Travel\nDMC Saudi\nVIP Transfer\nОперационные подразделения\nКонтроль:\nГенеральный директор.\n4.2 Управленческий контур\nФункции:\n– управленческий учет\n– финансовая аналитика\n– контроль себестоимости\n– контроль доходов и расходов\n– контроль фонда оплаты труда\n– межкомпанийные расчёты\nСистема учета:\n1С ERP / УТ\nОтветственный:\nФинансовый директор.\n4.3 Контур CRM\nСистема:\nBitrix24\nНазначение:\n– управление лидами\n– управление продажами\n– контроль этапов сделки\n– управление задачами\n– контроль дисциплины сотрудников\nОтветственный:\nГенеральный директор.\n4.4 Контур регламентированного учета\nФункции:\n– бухгалтерский учет\n– налоговый учет\n– НДС и обязательные платежи\n– формирование бухгалтерской отчетности\n– взаимодействие с государственными органами\nСистема учета:\n1С Бухгалтерия\nКонтроль:\nФинансовый директор.\n4.5 Финансовый контур\nФинансовый контур включает:\n– движение денежных средств\n– финансовую дисциплину\n– контроль обязательств\n– управленческую отчетность\n– контроль финансового результата\nОтветственный:\nФинансовый директор.\n5. Подчинение сотрудников\nСотрудники:\nОтдел продаж\nОтдел бронирования\nОтдел заботы\nГиды\nимеют двойную систему подчинения.\nФункциональное подчинение:\nГенеральному директору.\nВ части отражения операций в учетных системах:\nФинансовому директору.\n6. Склад хадж-наборов\nСклад хадж-наборов находится в зоне финансового контроля.\nФинансовый директор курирует:\n– учет товаров\n– движение и остатки\n– инвентаризацию\n– списание товаров\n– формирование себестоимости\n– взаиморасчеты с поставщиками.\n7. VIP Transfer\nПодразделение VIP Transfer входит в финансовый контур холдинга.\nФинансовый директор осуществляет:\n– контроль доходов и расходов\n– контроль фонда оплаты труда\n– управленческий учет\n– финансовую отчетность.\n8. Регламенты и обязательность исполнения\nВсе регламенты HICKMET GROUP:\n– обязательны для исполнения\n– имеют определенную область действия\n– применяются независимо от должности сотрудника.\nНезнание регламента не освобождает от ответственности.\nКаждый сотрудник обязан:\n– действовать в рамках регламентов\n– соблюдать границы ответственности\n– корректно фиксировать свои действия в системах учета.\n9. Принцип управленческой фиксации\nВ HICKMET GROUP действует базовый принцип:\nЕсли действие не зафиксировано в системе — оно считается не совершённым.\nЭто правило распространяется на:\n– продажи\n– обязательства\n– расходы\n– оказанные услуги\n– изменения условий.\nСистемы фиксации:\nBitrix24\n1С ERP / УТ\n1С Бухгалтерия\n10. Делегирование и ответственность\nДелегирование функций не снимает ответственности с уровня контроля.\nРуководители несут ответственность:\n– за свой участок\n– за действия подчинённых\n– за соблюдение регламентов.\nПри использовании аутсорсинга исполнитель выполняет функцию, но ответственность остаётся внутри холдинга.\n11. Контроль исполнения регламентов\nКонтроль исполнения регламентов осуществляется:\n– Учредителем\n– Генеральным директором\n– Финансовым директором\n– руководителями подразделений.\nНарушения:\n– фиксируются\n– анализируются\n– являются основанием для управленческих решений.\n12. Изменения в системе регламентов\nВсе изменения в системе регламентов оформляются документально.\nВременные договоренности не отменяют действие регламентов.\nУправление изменениями осуществляется в соответствии с отдельным регламентом управления изменениями.","net":"3.1 РЕГЛАМЕНТ АГЕНТСКИХ КОМПАНИЙ HICKMET GROUP\n1. Назначение документа\nНастоящий регламент определяет:\n– статус агентских компаний в структуре HICKMET GROUP\n– границы функций и ответственности агентских компаний\n– принципы взаимодействия с туроператором ТОО «Hickmet Travel»\n– требования к продажам, фиксации сделок и оплат\n– обязательность отражения операций в учетных системах\n– ограничения и запреты для агентского контура.\nРегламент является обязательным для исполнения всеми агентскими компаниями HICKMET GROUP, их руководителями и сотрудниками.\n2. Статус агентских компаний в HICKMET GROUP\n2.1 Агентские компании являются сбытовым (продажным) контуром HICKMET GROUP и осуществляют продажу турпродукта туроператора конечным клиентам.\n2.2 Агентские компании выполняют следующие функции:\n– привлечение клиентов\n– консультацию клиентов\n– продажу турпродукта\n– сопровождение клиента на всех этапах сделки\n– взаимодействие с туроператором по вопросам обслуживания клиента.\n2.3 Агентские компании:\n– продают турпродукт конечным клиентам\n– реализуют исключительно турпакеты, сформированные ТОО «Hickmet Travel»\n– не формируют турпродукт\n– не участвуют в операционном исполнении услуг\n– сопровождают клиента на протяжении всего периода обслуживания до завершения тура и возвращения клиента\n2.4 Исполнение услуг осуществляется туроператором ТОО «Hickmet Travel», однако агентская компания:\n– сопровождает клиента\n– контролирует получение услуг\n– взаимодействует с туроператором при возникновении вопросов клиента.\n3. Границы ответственности агентских компаний\n3.1 Агентские компании отвечают за\n– организацию работы отдела продаж (ОП) и отдела заботы (ОЗ)\n– привлечение и обработку лидов\n– консультацию клиентов по утверждённым пакетам\n– корректную фиксацию лидов и сделок в Bitrix24\n– корректное отражение операций в 1С ERP / УТ\n– приём оплат от клиентов в установленном порядке\n– сопровождение клиента на протяжении всего периода обслуживания\n– взаимодействие с туроператором по вопросам обслуживания клиента\n– контроль получения клиентом оплаченных услуг\n– соблюдение всех регламентов холдинга.\n3.2 Агентским компаниям запрещено\n– формировать турпродукт\n– изменять состав пакетов\n– изменять цены\n– изменять условия туров\n– самостоятельно закупать операционные услуги\n– вести переговоры с DMC, отелями и перевозчиками\n– обещать клиентам операционные условия без подтверждения туроператора\n– вести продажи вне утверждённых систем учета\n– не отражать операции в Bitrix24 и 1С ERP / УТ.\n3.3 Разделение функций внутри агентской компании\nВ агентской компании функции разделяются между подразделениями.\nОтдел продаж (ОП) отвечает за:\n– привлечение клиентов\n– консультацию клиентов\n– продажу турпродукта\n– фиксацию сделки в Bitrix24\n– передачу клиента в сопровождение.\nОтдел заботы (ОЗ) отвечает за:\n– сопровождение клиента после продажи\n– коммуникацию с клиентом на протяжении всего тура\n– взаимодействие с туроператором по вопросам обслуживания\n– контроль получения клиентом оплаченных услуг\n– помощь клиенту при возникновении вопросов во время поездки.\n4. Продажи и фиксация сделок\n4.1 Все продажи агентских компаний подлежат обязательной фиксации в Bitrix24.\n4.2 Продажа без следующих элементов считается недействительной:\n– зарегистрированного лида\n– оформленной сделки\n– корректных данных клиента.\n4.3 Ответственность за корректность данных в сделке несёт агентская компания.\n4.4 Мессенджеры (WhatsApp и другие) используются только для коммуникации и не являются системой учета.\n5. Оплаты и финансовая дисциплина\n5.1 Оплаты принимаются через:\n– кассу\n– безналичные формы расчёта.\n5.2 Факт оплаты подтверждается:\n– кассиром\n– бухгалтерией.\nМенеджер отдела продаж не имеет права самостоятельно подтверждать оплату.\n5.3 Финансовые данные должны совпадать одновременно в следующих системах:\n– Bitrix24\n– 1С ERP / УТ\n– кассовой системе\n– 1С Бухгалтерия\nЛюбые расхождения считаются нарушением финансовой дисциплины.\n5.4 Отражение операций в 1С ERP / УТ\nАгентские компании обязаны обеспечивать корректное отражение следующих операций в 1С ERP / УТ:\n– подтверждённые продажи\n– поступления денежных средств\n– финансовые обязательства клиента\n– изменения условий сделки\n– взаиморасчёты с туроператором.\nВсе продажи должны быть отражены в системе 1С ERP / УТ.\nОтсутствие отражения операции считается нарушением финансовой дисциплины.\n6. Передача клиента в туроператорский контур\n6.1 Передача клиента в ТОО «Hickmet Travel» осуществляется только после:\n– подтверждения оплаты\n– корректной фиксации сделки\n– заполнения всех данных клиента.\n6.2 После передачи клиента\n– операционную ответственность принимает туроператор\n– исполнение услуг осуществляется туроператором\n– агентская компания продолжает сопровождать клиента и контролировать получение услуг.\n7. Взаимодействие с ТОО «Hickmet Travel»\n7.1 ТОО «Hickmet Travel» является:\n– владельцем турпродукта\n– владельцем операционного процесса\n– владельцем логики пакетов\n– владельцем себестоимости туров.\n7.2 Агентские компании:\n– получают турпродукт от Hickmet Travel\n– передают клиентов после подтверждённой оплаты\n– не вмешиваются в операционные процессы.\n7.3 Туроператор вправе:\n– вернуть сделку на доработку\n– приостановить обслуживание клиента\n– отказать в обслуживании при нарушении регламентов.\n8. Работа с изменениями\n8.1 Любые изменения по клиенту:\n– изменение дат\n– изменение отеля\n– изменение состава группы\n– изменение условий тура\nинициируются только через ТОО «Hickmet Travel».\n8.2 Все изменения:\n– фиксируются в системах учета\n– подтверждаются операционным контуром.\n8.3 Агентским компаниям запрещено:\n– самостоятельно согласовывать изменения\n– обещать клиенту изменения без подтверждения.\n9. Информационные системы\nВ деятельности агентских компаний используются следующие информационные системы.\n9.1 Bitrix24\nBitrix24 используется как CRM-система управления продажами.\nВ системе фиксируются:\n– лиды\n– сделки\n– данные клиентов\n– этапы продаж.\nФиксация лида и сделки в Bitrix24 является обязательной.\nПродажа без фиксации сделки считается нарушением регламента.\n9.2 1С ERP / УТ\nСистема 1С ERP / УТ используется для управленческого учета холдинга.\nВ системе подлежат обязательному отражению:\n– подтверждённые продажи\n– поступление денежных средств\n– финансовые обязательства\n– себестоимость туров\n– взаиморасчёты между компаниями холдинга.\nВсе операции, влияющие на финансовый результат холдинга, должны быть отражены в 1С ERP / УТ.\nОтсутствие отражения операции в системе считается нарушением финансовой дисциплины и рассматривается как нарушение регламента HICKMET GROUP.\n9.3 1С Бухгалтерия\nСистема используется для:\n– бухгалтерского учета\n– налогового учета\n– фиксации оплат\n– формирования бухгалтерской отчетности.\n9.4 Использование мессенджеров\nМессенджеры используются только для коммуникации и не являются системой учета.\n10. Контроль соблюдения регламентов\nКонтроль соблюдения регламентов агентскими компаниями осуществляют:\n– Генеральный директор HICKMET GROUP\n– Финансовый директор (в части финансовой дисциплины и учета)\n– туроператор ТОО «Hickmet Travel».\nНарушения:\n– фиксируются\n– анализируются\n– являются основанием для управленческих решений.\n11. Типовые нарушения\nК типовым нарушениям относятся:\n– продажа без фиксации в Bitrix24\n– отсутствие отражения операции в 1С ERP / УТ\n– передача клиента без подтвержденной оплаты\n– обещание клиенту операционных условий\n– изменение условий пакета\n– расхождение финансовых данных\n– устные договоренности без фиксации в системах учета.\n12. Комиссионная модель агентских компаний\nАгентские компании HICKMET GROUP работают по комиссионной модели.\nАгентская компания:\n– продаёт турпродукт туроператора\n– получает агентское вознаграждение (комиссию) с продажи.\nРазмер комиссии определяется:\n– внутренней финансовой моделью холдинга\n– договором между агентской компанией и туроператором ТОО «Hickmet Travel».\nАгентская компания не формирует собственную себестоимость тура и не влияет на структуру пакета.","ht":"3.2 РЕГЛАМЕНТ ТОО «HICKMET TRAVEL»\n1. Назначение документа\nНастоящий регламент определяет роль, функции и зону ответственности ТОО «Hickmet Travel» в структуре HICKMET GROUP.\nДокумент устанавливает статус Hickmet Travel как туроператора холдинга, определяет границы ответственности юридического лица, порядок взаимодействия с агентскими компаниями, DMC и подрядчиками, а также закрепляет обязательность работы в корпоративных системах управления и учета.\nРегламент обязателен для исполнения всеми сотрудниками и подразделениями, участвующими в деятельности Hickmet Travel.\n2. Статус компании в холдинге\nТОО «Hickmet Travel» является туроператором HICKMET GROUP и операционным центром исполнения туров.\nКомпания отвечает за формирование турпродукта, операционное исполнение туров, управление себестоимостью туров, взаимодействие с поставщиками услуг, а также организацию операционной инфраструктуры туров.\nТолько Hickmet Travel имеет право формировать структуру турпакета и изменять его состав.\nАгентские компании холдинга не имеют права изменять турпродукт и работают исключительно с продуктом, утвержденным туроператором.\n3. Система управления\nУчредитель\nУчредитель отвечает за стратегическое развитие холдинга, инвестиционные решения, масштабирование бизнеса, утверждение финансовой модели, маркетинговую стратегию и рекламные бюджеты, а также контроль выполнения ключевых показателей.\nГенеральный директор\nГенеральный директор отвечает за коммерческий и операционный результат холдинга.\nВ его зоне ответственности находятся формирование турпродукта, переговоры с авиакомпаниями и отелями, формирование ценовой политики, выполнение плана продаж, а также управление операционными подразделениями.\nГенеральному директору функционально подчиняются Отдел продаж (ОП) агентских компаний, Отдел заботы (ОЗ) агентских компаний, Отдел бронирования (ОБ) туроператора и гиды.\nГенеральный директор также отвечает за организацию работы Bitrix (CRM), контроль фиксации сделок, контроль этапов продаж и дисциплину работы сотрудников в CRM.\nФинансовый директор\nФинансовый директор отвечает за весь финансовый контур холдинга.\nВ его зоне ответственности находятся управленческий учет, движение денежных средств, контроль доходов и расходов, фонд оплаты труда, управленческий P&L, межкомпанийные расчеты, финансовая дисциплина и своевременная управленческая отчетность.\nФинансовый директор также отвечает за функционирование системы 1С ERP / УТ, которая используется для управленческого учета холдинга.\nСотрудники ОП, ОЗ, ОБ и гиды функционально подчиняются Генеральному директору, однако в части отражения операций в 1С ERP / УТ подчиняются Финансовому директору.\n4. Организационная структура ТОО «Hickmet Travel»\nОрганизационная структура компании включает следующие функциональные блоки:\nБлок продукта\nотвечает за формирование турпродукта, ценообразование, условия пакетов и развитие продуктовой линейки.\nОтдел бронирования (ОБ)\nотвечает за операционное исполнение туров, бронирование услуг, взаимодействие с DMC и поставщиками.\nФинансовый блок\nотвечает за управленческий учет, регламентированный учет, финансовый контроль и движение денежных средств.\nЮридический блок\nобеспечивает правовое сопровождение деятельности компании, договорную работу и взаимодействие с государственными органами.\nHR-блок\nотвечает за подбор персонала, кадровое администрирование и развитие сотрудников.\nIT-блок\nобеспечивает функционирование информационных систем компании (Bitrix24, 1С ERP / УТ, 1С Бухгалтерия и другие системы).\nМаркетинг и бренд\nотвечает за маркетинговую стратегию, рекламные кампании и развитие бренда HICKMET.\n5. Формирование турпродукта\nТОО «Hickmet Travel» отвечает за разработку турпакетов, комплектацию пакетов услуг, формирование структуры турпродукта, управление ценовой политикой и маржинальностью туров.\nВ рамках данной функции компания формирует структуру туров, определяет состав услуг, формирует себестоимость и устанавливает условия реализации турпродукта.\nИзменение структуры турпакета допускается только по решению туроператора.\n6. Операционное исполнение туров\nОперационное исполнение туров осуществляется через Отдел бронирования (ОБ).\nОтдел бронирования отвечает за бронирование авиабилетов, отелей и транспорта, взаимодействие с поставщиками услуг, взаимодействие с DMC, формирование заявок поставщикам и контроль исполнения операционных услуг.\n7. Взаимодействие с агентскими компаниями\nАгентские компании выполняют функции продаж и сопровождения клиентов.\nВ структуре агентских компаний функционируют Отдел продаж (ОП) и Отдел заботы (ОЗ).\nАгентские компании отвечают за привлечение клиентов, проведение консультаций, продажу турпакетов и сопровождение клиента на протяжении всей поездки.\nПосле продажи клиента операционные услуги исполняются Hickmet Travel, однако агентская компания продолжает сопровождение клиента через Отдел заботы (ОЗ).\n8. Финансовый контур\nФинансовый учет деятельности осуществляется через корпоративные системы учета холдинга.\nСистема 1С ERP / УТ используется для управленческого учета и фиксации продаж туров, себестоимости туров, обязательств перед поставщиками, межкомпанийных расчетов и движения денежных средств.\nСистема 1С Бухгалтерия используется для регламентированного учета, включая бухгалтерскую отчетность, налоговый учет, НДС и обязательные платежи.\n9. Обязательность работы в системах\nВ холдинге действует принцип:\nесли операция не отражена в системе, она считается не совершенной.\nВсе операции должны фиксироваться в корпоративных системах:\nBitrix — управление лидами и сделками\n1С ERP / УТ — управленческий учет\n1С Бухгалтерия — регламентированный учет.\nРабота вне утвержденных систем учета запрещена.\n10. Взаимодействие с DMC\nDMC Saudi выполняет функции локального операционного исполнения туров, включая бронирование отелей, организацию размещения, локальную логистику и операционную поддержку туров.\nDMC действует на основании заявок Hickmet Travel и не является владельцем клиента.\n11. Взаимодействие с VIP Transfer\nVIP Transfer выполняет транспортное обслуживание паломников и логистику перемещения в рамках туров.\nФинансовый контроль деятельности подразделения осуществляется через финансовый контур холдинга.\n12. Бонусная политика\nБонусная система холдинга учитывает выполнение плана продаж, дисциплину работы в Bitrix, соблюдение регламентов, корректность отражения операций в 1С ERP / УТ, отсутствие ошибок в учете и корректность финансовых данных.\nИтоговая архитектура работы\nАрхитектура работы холдинга построена по следующему принципу:\nАгентская компания\nОтдел продаж (ОП) — продажа туров\nОтдел заботы (ОЗ) — сопровождение клиента\n↓\nТОО «Hickmet Travel»\nОтдел бронирования (ОБ) — операционное исполнение\n↓\nDMC / Отели / Авиа / Транспорт\n↓\nФинансовый контур холдинга\nBitrix → 1С ERP / УТ → 1С Бухгалтерия","ksa":"3.3 РЕГЛАМЕНТ HICKMET GROUP SAUDI (DMC)\n1. Назначение документа\nНастоящий регламент определяет роль, функции и зону ответственности Hickmet Group Saudi (DMC) в структуре HICKMET GROUP.\nДокумент устанавливает:\nстатус DMC в архитектуре холдинга\nфункции DMC в операционном исполнении туров\nпорядок взаимодействия с туроператором ТОО «Hickmet Travel»\nпорядок взаимодействия с поставщиками услуг размещения\nправила ведения операционного и учетного учета в системе RMS\nпринципы финансового контроля деятельности DMC.\nРегламент обязателен для исполнения всеми сотрудниками и подрядчиками, вовлеченными в деятельность Hickmet Group Saudi (DMC).\n2. Статус DMC в структуре HICKMET GROUP\nHickmet Group Saudi (DMC) является операционным подразделением холдинга, осуществляющим локальное исполнение туров на территории Королевства Саудовская Аравия.\nОсновной функцией DMC является организация размещения паломников и управление процессами проживания.\nDMC выполняет функции:\nбронирования отелей\nорганизации размещения паломников\nвзаимодействия с гостиницами\nоперационного сопровождения размещения\nрешения локальных вопросов, связанных с проживанием.\nDMC не осуществляет продажи турпродукта и не является владельцем клиента.\nКлиент принадлежит агентской компании и обслуживается туроператором Hickmet Travel.\n3. Подчинение и управление\nDMC действует в рамках управленческой архитектуры HICKMET GROUP.\nКонтроль деятельности DMC осуществляется следующим образом:\nУчредитель\nосуществляет стратегическое управление деятельностью DMC, принимает ключевые решения по развитию, инвестициям и структуре операционной деятельности.\nФинансовый директор\nосуществляет финансовый контроль деятельности DMC, включая контроль движения денежных средств, расходов, финансовой дисциплины и межкомпанийных расчетов.\n4. Функции DMC\nDMC отвечает за:\nбронирование отелей\nуправление размещением паломников\nорганизацию заселения и выселения\nвзаимодействие с гостиницами\nоперационную поддержку проживания паломников\nрешение локальных операционных вопросов, связанных с размещением.\nDMC выполняет операционные задачи на основании заявок, поступающих от туроператора Hickmet Travel.\n5. Ограничения функций DMC\nDMC не отвечает за:\nорганизацию авиационных перевозок\nтранспортную логистику\nкоординацию трансферов\nработу транспортных компаний.\nЛогистика и транспортное обслуживание выполняются отдельными подразделениями холдинга.\n6. Взаимодействие с туроператором Hickmet Travel\nТуроператор Hickmet Travel:\nформирует турпродукт\nопределяет состав услуг\nуправляет ценовой политикой\nформирует заявки на операционное исполнение.\nDMC:\nполучает операционные заявки\nосуществляет бронирование размещения\nобеспечивает исполнение операционных задач.\nВсе действия выполняются в рамках заявок туроператора.\nDMC не имеет права:\nизменять структуру турпродукта\nизменять условия турпакетов\nпринимать решения, влияющие на состав тура.\n7. Взаимодействие с гостиницами\nDMC взаимодействует с гостиницами в рамках организации размещения паломников.\nВ рамках данной функции DMC осуществляет:\nбронирование номеров\nподтверждение размещения\nконтроль заселения\nкоординацию проживания паломников.\n8. Информационная система DMC\nОперационная и учетная деятельность DMC осуществляется в специализированной системе RMS.\nСистема RMS используется для:\nуправления бронированиями\nучета размещения\nучета расходов по размещению\nконтроля исполнения услуг\nформирования операционной отчетности.\nСистема RMS является основной рабочей и учетной системой DMC.\n9. Финансовый контроль\nФинансовый контроль деятельности DMC осуществляется в рамках финансового контура HICKMET GROUP.\nФинансовый директор осуществляет:\nконтроль денежных потоков\nконтроль расходов\nконтроль финансовой дисциплины\nконтроль межкомпанийных расчетов.\n10. Принцип фиксации операций\nВ деятельности DMC действует принцип:\nесли операция не зафиксирована в системе RMS, она считается не совершенной.\nВсе операционные и учетные данные должны фиксироваться в системе RMS.\nРабота вне утвержденной системы учета запрещена.\n11. Ответственность\nСотрудники DMC несут ответственность за:\nкорректность бронирований\nточность данных в системе RMS\nсоблюдение операционных регламентов\nвыполнение заявок туроператора.\nНарушения регламентов фиксируются и являются основанием для управленческих решений.","ksa-vt":"3.4 РЕГЛАМЕНТ VIP TRANSFER SAUDI\n1. Назначение документа\nНастоящий регламент определяет роль, функции и зону ответственности подразделения VIP Transfer Saudi в структуре HICKMET GROUP.\nДокумент устанавливает:\nстатус VIP Transfer в структуре холдинга\nфункции подразделения в операционном исполнении туров\nпорядок взаимодействия с туроператором ТОО «Hickmet Travel»\nправила организации транспортного обслуживания паломников\nпорядок учета операционной деятельности и финансового контроля.\nРегламент обязателен для исполнения всеми сотрудниками и подрядчиками, вовлеченными в деятельность VIP Transfer Saudi.\n2. Статус VIP Transfer в структуре HICKMET GROUP\nVIP Transfer Saudi является операционным подразделением холдинга, осуществляющим транспортное обслуживание паломников на территории Королевства Саудовская Аравия.\nПодразделение выполняет функции:\nорганизации трансферов\nперевозки паломников\nобеспечения транспортной логистики туров\nкоординации работы водителей\nоперационного сопровождения транспортных услуг.\nVIP Transfer не осуществляет продажи турпродукта и не является владельцем клиента.\nКлиент принадлежит агентской компании и обслуживается туроператором Hickmet Travel.\n3. Подчинение и управление\nVIP Transfer действует в рамках управленческой архитектуры HICKMET GROUP.\nКонтроль деятельности подразделения осуществляется следующим образом.\nУчредитель\nосуществляет стратегическое управление деятельностью подразделения, принимает решения по развитию транспортной инфраструктуры, автопарку и инвестициям.\nФинансовый директор\nосуществляет финансовый контроль деятельности VIP Transfer, включая контроль доходов, расходов, движения денежных средств и финансовой дисциплины.\n4. Функции VIP Transfer\nVIP Transfer отвечает за:\nорганизацию трансферов паломников\nперевозку клиентов в рамках туров\nобеспечение транспортной логистики туров\nкоординацию работы водителей\nконтроль выполнения транспортных заявок\nобеспечение качества транспортного обслуживания.\n5. Взаимодействие с туроператором Hickmet Travel\nТуроператор Hickmet Travel формирует заявки на транспортное обслуживание.\nVIP Transfer:\nполучает заявки на трансфер\nорганизует выполнение транспортных услуг\nобеспечивает перевозку клиентов.\nВсе транспортные услуги выполняются на основании заявок туроператора.\nVIP Transfer не имеет права:\nизменять состав турпродукта\nпринимать решения, влияющие на структуру тура\nвзаимодействовать с клиентом как с владельцем клиента.\n6. Организация транспортных услуг\nТранспортные услуги включают:\nтрансферы между аэропортами и гостиницами\nтранспортное обслуживание паломников\nперевозки в рамках программы тура\nлогистику перемещения клиентов.\nПеревозки выполняются водителями подразделения или привлеченными транспортными партнерами.\n7. Операционный учет\nОперационная деятельность VIP Transfer фиксируется в специализированных системах учета и внутренних операционных инструментах подразделения.\nВ системе учета фиксируются:\nзаявки на трансфер\nвыполненные поездки\nмаршруты\nиспользование транспорта\nоперационные расходы.\n8. Финансовый контроль\nФинансовый контроль деятельности VIP Transfer осуществляется в рамках финансового контура HICKMET GROUP.\nФинансовый директор контролирует:\nдоходы от транспортных услуг\nрасходы на содержание транспорта\nфонд оплаты труда водителей\nоперационные расходы\nфинансовую дисциплину подразделения.\n9. Принцип фиксации операций\nВ деятельности VIP Transfer действует принцип:\nесли операция не зафиксирована в системе учета, она считается не совершенной.\nВсе транспортные операции должны фиксироваться в операционных системах учета подразделения.\n10. Ограничения деятельности VIP Transfer\nVIP Transfer запрещается:\nосуществлять продажи турпродукта\nизменять структуру туров\nпринимать решения, влияющие на стоимость туров\nвыступать владельцем клиента.\nВсе решения, связанные с турпродуктом, принимаются туроператором Hickmet Travel.\n11. Ответственность\nСотрудники VIP Transfer несут ответственность за:\nбезопасность перевозок\nсоблюдение транспортных маршрутов\nкорректность операционного учета\nвыполнение заявок туроператора.\nНарушения регламентов фиксируются и рассматриваются как основание для управленческих решений."};
+  let db = {};
+  try { db = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+  Object.entries(docs).forEach(([id, text]) => {
+    if (!db[id]) db[id] = {};
+    if (!db[id].structure) db[id].structure = text;
+  });
+  localStorage.setItem(KEY, JSON.stringify(db));
+  localStorage.setItem(INIT_KEY, '1');
+})();
+</script>
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════
+// STORAGE  (Rules / Reglament / Structure)
+// ═══════════════════════════════════════════
+const STORE = (() => {
+  const KEY = 'hikmet-org-v2';
+  let db = {};
+  try { db = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  return {
+    get:      (id, f)       => db[id]?.[f] || '',
+    set:      (id, f, v)    => { if(!db[id])db[id]={}; db[id][f]=v; save(); },
+    has:      (id, f)       => !!db[id]?.[f]?.trim(),
+    saveAll:  (id, obj)     => { db[id] = {...(db[id]||{}), ...obj}; save(); },
+    getFiles: (id)          => db[id]?.files || [],
+    addFile:  (id, entry)   => { if(!db[id])db[id]={}; if(!db[id].files)db[id].files=[]; db[id].files.push(entry); save(); },
+    removeFile:(id, idx)    => { if(db[id]?.files) { db[id].files.splice(idx,1); save(); } },
+  };
+})();
+
+// ═══════════════════════════════════════════
+// TYPE CONFIG
+// ═══════════════════════════════════════════
+const TC = {
+  holding:        { color:'#B8900E', label:'Холдинг'           },
+  owner:          { color:'#7C4A0A', label:'Акционеры'         },
+  'owner-person': { color:'#9A5C10', label:'Владелец'          },
+  company:        { color:'#0A4D3C', label:'Компания'          },
+  dept:           { color:'#1B3278', label:'Отдел'             },
+  dept2:          { color:'#1D46B0', label:'Отдел'             },
+  region:         { color:'#0A4068', label:'Региональный офис' },
+  unit:           { color:'#1B3A5C', label:'Подразделение'     },
+  role:           { color:'#2E3640', label:'Роль'              },
+  leaf:           { color:'#3E4750', label:'Единица'           },
+};
+const tc = t => TC[t] || TC.leaf;
+
+// Card dimensions
+const CW = 252;   // ALL cards same width
+const CH = 122;   // ALL cards same height
+const ROOT_CW = 346;
+const VGAP = 86;
+const H_NODESIZE = CW + 24;
+
+// Depth-based y positions
+function yAt(depth) {
+  const H = [CH + 16, CH, CH, CH, CH]; // root is taller visually (adjusted below)
+  const VGAPS = [VGAP + 20, VGAP, VGAP, VGAP, VGAP];
+  let y = 0;
+  for (let i = 0; i < depth; i++) y += H[i] + VGAPS[i];
+  return y;
+}
+
+const ROOT_CH = 146; // root card actual height
+
+// ═══════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════
+function mkR(k, name, entity) {
+  return {
+    id:`r-${k}`, name, role:entity, type:'region',
+    children:[
+      {id:`${k}-op`,  name:'ОП',          role:'Отдел продаж',       type:'dept2'},
+      {id:`${k}-oz`,  name:'ОЗ',          role:'Отдел заботы',       type:'dept2'},
+      {id:`${k}-buh`, name:'Бухгалтерия', role:'Финансовый учёт',    type:'dept2'},
+    ],
+  };
+}
+
+const DATA = {
+  id:'root', name:'Hikmet Group', role:'Стратегическое управление и капитал', type:'holding',
+  children:[
+    {
+      id:'ht', name:'Hikmet Travel', role:'Операционный и управленческий центр', type:'company',
+      children:[
+        {id:'booking', name:'Отдел бронирования', role:'Основной центр выручки', type:'dept',
+          children:[
+            {id:'bk-fl', name:'Авиарейсы',        role:'Авиабилеты',               type:'unit'},
+            {id:'bk-tr', name:'Ж/Д билеты',       role:'Железнодорожные билеты',   type:'unit'},
+            {id:'bk-vi', name:'Визы',              role:'Оформление виз',           type:'unit'},
+            {id:'bk-ho', name:'Отели',             role:'Размещение',               type:'unit',
+              children:[
+                {id:'bk-ho-g', name:'Групповые',      role:'Групповые брони',       type:'leaf'},
+                {id:'bk-ho-i', name:'Индивидуальные', role:'Индивидуальные брони',  type:'leaf'},
+              ]},
+            {id:'bk-bu', name:'Автобусы',          role:'Автобусные перевозки',     type:'unit'},
+            {id:'bk-vp', name:'VIP Трансфер',      role:'Премиум-трансферы',        type:'unit'},
+            {id:'bk-hj', name:'Хадж-туры',         role:'Паломнические туры',       type:'unit'},
+          ],
+        },
+        {id:'finance', name:'Финансовый отдел', role:'Финансовый контроль', type:'dept',
+          children:[
+            {id:'fin-erp', name:'ERP Бухгалтерия', role:'Управленческая отчётность', type:'unit'},
+            {id:'fin-acc', name:'Бухгалтерия',     role:'Бухгалтерский учёт',        type:'unit'},
+          ]},
+        {id:'legal', name:'Юридический отдел', role:'Правовое обеспечение', type:'dept',
+          children:[
+            {id:'leg-co', name:'Договоры',    role:'Договорная работа',    type:'unit'},
+            {id:'leg-cl', name:'Претензии',   role:'Претензионная работа', type:'unit'},
+            {id:'leg-ct', name:'Судебные дела', role:'Судебные дела',      type:'unit'},
+          ]},
+        {id:'hr', name:'Отдел кадров', role:'Персонал и культура', type:'dept',
+          children:[
+            {id:'hr-hi', name:'Найм',      role:'Подбор персонала', type:'unit'},
+            {id:'hr-kp', name:'KPI',       role:'Эффективность',    type:'unit'},
+            {id:'hr-tr', name:'Обучение',  role:'Развитие',         type:'unit'},
+          ]},
+        {id:'it', name:'IT Отдел', role:'Технологии', type:'dept',
+          children:[
+            {id:'it-er', name:'ERP',         role:'Корпоративные системы',      type:'unit'},
+            {id:'it-bx', name:'Bitrix CRM',  role:'CRM и портал',               type:'unit'},
+            {id:'it-sc', name:'Безопасность', role:'Информационная безопасность', type:'unit'},
+          ]},
+        {id:'mkt', name:'Маркетинг и бренд', role:'Рост и узнаваемость', type:'dept',
+          children:[
+            {id:'mkt-st', name:'Стратегия',      role:'Бренд-стратегия',  type:'unit'},
+            {id:'mkt-ad', name:'Реклама',         role:'Платные каналы',   type:'unit'},
+            {id:'mkt-ld', name:'Лидогенерация',   role:'Генерация спроса', type:'unit'},
+          ]},
+      ],
+    },
+    {
+      id:'net', name:'Агентская сеть', role:'6 региональных компаний', type:'company',
+      children:[
+        mkR('almaty', 'Алматы',    'Hikmet Premium'),
+        mkR('asta',   'Астана',    'NBC ASTANA'),
+        {
+          id:'r-aktau', name:'Ақтау', role:'HT AKTAU', type:'region',
+          children:[
+            {id:'aktau-op',  name:'ОП',          role:'Отдел продаж',    type:'dept2'},
+            {id:'aktau-oz',  name:'ОЗ',          role:'Отдел заботы',    type:'dept2'},
+            {id:'aktau-buh', name:'Бухгалтерия', role:'Финансовый учёт', type:'dept2'},
+            {id:'aktau-offices', name:'Офисы', role:'Региональные офисы', type:'dept2',
+              children:[
+                {id:'aktau-off-a', name:'Офис Ақтау',    role:'', type:'leaf'},
+                {id:'aktau-off-b', name:'Офис Атырау',   role:'', type:'leaf'},
+                {id:'aktau-off-c', name:'Офис Жаңаөзен', role:'', type:'leaf'},
+              ]},
+          ],
+        },
+        mkR('turk',   'Туркестан', 'Hikmet Turkistan'),
+        mkR('semey',  'Семей',     'Hikmet Semey'),
+        mkR('akto',   'Ақтөбе',   'Hikmet Aktobe'),
+      ],
+    },
+    {
+      id:'ksa-vt', name:'VIP Трансфер Саудия', role:'Премиум-перевозки KSA', type:'company',
+    },
+    {
+      id:'ksa', name:'Hikmet Group Saudi', role:'DMC / Королевство Саудовская Аравия', type:'company',
+      children:[
+        {id:'ksa-hp', name:'Закупка отелей',       role:'Закупки',               type:'unit'},
+        {id:'ksa-as', name:'Продажи размещения',   role:'Выручка',               type:'unit'},
+        {id:'ksa-ls', name:'Местные поставщики',   role:'Работа с поставщиками', type:'unit'},
+      ],
+    },
+  ],
+};
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let root, selectedId = null;
+let vpX=0, vpY=0, vpK=1;
+
+// ═══════════════════════════════════════════
+// CARD HTML
+// ═══════════════════════════════════════════
+function cardHTML(d) {
+  const dat  = d.data;
+  const cfg  = tc(dat.type);
+  const hasK = !!(d.children || d._children);
+  const open = !!d.children;
+  const id   = dat.id;
+
+  if (dat.type === 'holding') {
+    return `
+      <div class="nc-row1">
+        <div class="nc-type">${cfg.label}</div>
+      </div>
+      <div class="nc-root-name">${dat.name}</div>
+      <div class="nc-root-role">${dat.role}</div>
+      <div class="nc-root-rule"></div>
+      <div class="nc-owners">
+        <div class="nc-owner"><span>Владелец</span><div class="nc-owner-name">Shamiyev Ignat</div></div>
+        <div class="nc-owner"><span>Владелец</span><div class="nc-owner-name">Dussenov Aidos</div></div>
+      </div>
+      <div class="nc-footer" style="margin-top:10px;padding-top:10px">
+        ${pillsHTML(id)}
+      </div>`;
+  }
+
+  const showLabel = ['holding','company','region'].includes(dat.type);
+  return `
+    <div class="nc-row1">
+      ${showLabel ? `<div class="nc-type">${cfg.label}</div>` : ''}
+      ${hasK ? `<button class="nc-toggle${open?' open':''}" data-toggle="${id}">${open?'▴':'▾'}</button>` : ''}
+    </div>
+    <div class="nc-name">${dat.name}</div>
+    <div class="nc-role">${dat.role || ''}</div>
+    <div class="nc-footer">${pillsHTML(id)}</div>`;
+}
+
+function pillsHTML(id) {
+  const fields = [
+    {f:'rules',     label:'СТРК'},
+    {f:'reglament', label:'БИЗ-ПРО'},
+    {f:'structure', label:'РЕГ'},
+  ];
+  return fields.map(({f, label}) => {
+    const filled = STORE.has(id, f);
+    return `<div class="nc-pill${filled?' filled':''}" data-pill="${id}" data-field="${f}">
+      <div class="dot"></div>${label}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════
+function render(source) {
+  source = source || root;
+
+  const layout = d3.tree()
+    .nodeSize([H_NODESIZE, 1])
+    .separation((a, b) => a.parent === b.parent ? 1.1 : 1.5);
+
+  layout(root);
+
+  const nodes = root.descendants();
+  const links = root.links();
+
+  nodes.forEach(d => { d.yPos = yAt(d.depth); });
+
+  // bounding box
+  let xMin = Infinity, xMax = -Infinity;
+  nodes.forEach(d => {
+    const hw = (d.data.type === 'holding' ? ROOT_CW : CW) / 2;
+    xMin = Math.min(xMin, d.x - hw);
+    xMax = Math.max(xMax, d.x + hw);
+  });
+
+  const PAD  = 60;
+  const xOff = -xMin + PAD;
+  const totalW = xMax - xMin + PAD * 2;
+  const totalH = yAt(5) + PAD * 2;
+
+  const layer = document.getElementById('tree-layer');
+  layer.style.width  = totalW + 'px';
+  layer.style.height = totalH + 'px';
+
+  // ── SVG connector lines ──────────────────
+  const svg = d3.select('#lines-svg')
+    .attr('width',  totalW)
+    .attr('height', totalH);
+
+  const srcY = source.yPos + (source.data.type === 'holding' ? ROOT_CH : CH);
+  const initD = () => `M${source.x+xOff},${srcY} V${srcY}`;
+
+  const lkSel = svg.selectAll('path.lk').data(links, d => d.target.data.id);
+
+  lkSel.enter().append('path').attr('class','lk')
+    .attr('fill','none').attr('stroke','#C8C0B0')
+    .attr('stroke-width',1).attr('stroke-linecap','square')
+    .attr('d', initD).style('opacity',0)
+    .merge(lkSel)
+    .transition().duration(360)
+    .style('opacity',1)
+    .attr('d', d => {
+      const ph = d.source.data.type === 'holding' ? ROOT_CH : CH;
+      const sx = d.source.x + xOff, sy = d.source.yPos + ph;
+      const dx = d.target.x + xOff, dy = d.target.yPos;
+      const midY = (sy + dy) / 2;
+      return `M${sx},${sy} V${midY} H${dx} V${dy}`;
+    });
+
+  lkSel.exit().transition().duration(260).style('opacity',0).remove();
+
+  // ── Cards ────────────────────────────────
+  const ndSel = d3.select('#tree-layer').selectAll('div.nc')
+    .data(nodes, d => d.data.id);
+
+  const isRoot = d => d.data.type === 'holding';
+
+  ndSel.enter().append('div')
+    .attr('class', d => `nc${isRoot(d)?' nc-root-card':''}`)
+    .style('width',  d => (isRoot(d) ? ROOT_CW : CW) + 'px')
+    .style('height', d => isRoot(d) ? 'auto' : CH + 'px')
+    .style('--nc-color', d => tc(d.data.type).color)
+    .style('left', () => (source.x + xOff - (isRoot(source)?ROOT_CW:CW)/2) + 'px')
+    .style('top',  () => source.yPos + 'px')
+    .style('opacity', 0)
+    .html(d => cardHTML(d))
+    .merge(ndSel)
+    .transition().duration(360)
+    .style('left',    d => (d.x + xOff - (isRoot(d)?ROOT_CW:CW)/2) + 'px')
+    .style('top',     d => d.yPos + 'px')
+    .style('opacity', 1)
+    .on('end', function(d) {
+      d3.select(this)
+        .classed('selected', d.data.id === selectedId)
+        .html(cardHTML(d));
+    });
+
+  ndSel.exit().transition().duration(260)
+    .style('left', (source.x+xOff-(isRoot(source)?ROOT_CW:CW)/2)+'px')
+    .style('top',  source.yPos+'px')
+    .style('opacity',0).remove();
+}
+
+// ═══════════════════════════════════════════
+// EXPAND / COLLAPSE
+// ═══════════════════════════════════════════
+function toggleNode(id) {
+  const node = root.find(d => d.data.id === id);
+  if (!node) return;
+  if (node.children) { node._children = node.children; node.children = null; }
+  else if (node._children) { node.children = node._children; node._children = null; }
+  render(node);
+}
+
+// ═══════════════════════════════════════════
+// FILE ATTACHMENT HELPERS
+// ═══════════════════════════════════════════
+function fileExt(name) {
+  return (name.split('.').pop() || '???').toUpperCase().slice(0, 4);
+}
+
+function fileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function filePinHTML(f, i) {
+  const ext  = fileExt(f.name);
+  const date = f.date ? new Date(f.date).toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'}) : '';
+  return `
+    <div class="file-pin" data-file-idx="${i}">
+      <div class="file-pin-icon">${ext}</div>
+      <div class="file-pin-info">
+        <div class="file-pin-name" title="${f.name}">${f.name}</div>
+        <div class="file-pin-meta">${fileSize(f.size)} · ${date}</div>
+      </div>
+      <div class="file-pin-actions">
+        <button class="fpa-btn" data-open="${i}" title="Открыть">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </button>
+        <button class="fpa-btn" data-dl="${i}" title="Скачать">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button class="fpa-btn del" data-rm="${i}" title="Удалить">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>
+      </div>
+    </div>`;
+}
+
+function refreshFilePins() {
+  const container = document.getElementById('file-pins');
+  if (!container || !currentPanelId) return;
+  const files = STORE.getFiles(currentPanelId);
+  container.innerHTML = files.map((f, i) => filePinHTML(f, i)).join('');
+  bindFilePinEvents();
+}
+
+function bindFilePinEvents() {
+  // Open
+  document.querySelectorAll('[data-open]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx   = parseInt(btn.dataset.open);
+      const files = STORE.getFiles(currentPanelId);
+      const f     = files[idx];
+      if (!f) return;
+      const [header, b64] = f.dataUrl.split(',');
+      const mime = header.match(/:(.*?);/)[1];
+      const bytes = atob(b64);
+      const arr = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+      const blob = new Blob([arr], {type: mime});
+      const url  = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    });
+  });
+
+  // Download
+  document.querySelectorAll('[data-dl]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx   = parseInt(btn.dataset.dl);
+      const files = STORE.getFiles(currentPanelId);
+      const f     = files[idx];
+      if (!f) return;
+      // Convert base64 dataUrl to Blob for reliable download on file://
+      const [header, b64] = f.dataUrl.split(',');
+      const mime = header.match(/:(.*?);/)[1];
+      const bytes = atob(b64);
+      const arr = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+      const blob = new Blob([arr], {type: mime});
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url; a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+    });
+  });
+
+  // Remove
+  document.querySelectorAll('[data-rm]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.rm);
+      STORE.removeFile(currentPanelId, idx);
+      refreshFilePins();
+    });
+  });
+}
+
+// ═══════════════════════════════════════════
+// PANEL
+// ═══════════════════════════════════════════
+let currentPanelId = null;
+
+function updateCardPills(id) {
+  d3.selectAll('.nc')
+    .filter(d => d.data.id === id)
+    .html(d => cardHTML(d))
+    .classed('selected', true);
+}
+
+function openPanel(d) {
+  const dat = d.data;
+  const cfg = tc(dat.type);
+  currentPanelId = dat.id;
+
+  // Header
+  document.getElementById('p-hdr-body').innerHTML = `
+    <div class="p-type" style="background:${cfg.color}22;color:${cfg.color}">${cfg.label}</div>
+    <div class="p-name">${dat.name}</div>
+    <div class="p-role">${dat.role || ''}</div>`;
+
+  // Body — three editable sections
+  const sections = [
+    { field:'rules',     label:'Структура',       placeholder:'Опишите внутреннюю структуру и иерархию…' },
+    { field:'reglament', label:'Бизнес-процесс',  placeholder:'Опишите бизнес-процессы подразделения…' },
+    { field:'structure', label:'Регламент',        placeholder:'Введите операционные регламенты и процедуры…' },
+  ];
+
+  document.getElementById('p-body').innerHTML = sections.map(s => {
+    const val    = STORE.get(dat.id, s.field);
+    const filled = !!val.trim();
+    const isReg  = s.field === 'reglament';
+    const files  = isReg ? (STORE.getFiles(dat.id) || []) : [];
+    const hasFiles = files.length > 0;
+
+    const filePinsHTML = isReg ? `
+      <div class="file-pins" id="file-pins">
+        ${files.map((f, i) => filePinHTML(f, i)).join('')}
+      </div>
+      <input type="file" id="file-input" style="display:none" multiple/>` : '';
+
+    return `
+      <div class="content-section${!filled && !hasFiles ? ' collapsed' : ''}">
+        <div class="cs-header">
+          <div class="cs-label${(filled||hasFiles)?' has-content':''}">
+            <div class="cs-dot"></div>${s.label}
+            ${isReg && hasFiles ? `<span style="font-size:9px;background:var(--navy);color:#fff;padding:1px 5px;border-radius:3px;margin-left:2px">${files.length}</span>` : ''}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="cs-char-count" id="cc-${s.field}">
+              ${val.length > 0 ? val.length + ' симв.' : 'Пусто'}
+            </span>
+            <div class="cs-toggle"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg></div>
+          </div>
+        </div>
+        <div class="cs-body">
+          ${val.length > 200
+            ? `<div class="cs-preview" id="prev-${s.field}">${val.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+               <textarea class="cs-textarea" id="ta-${s.field}" placeholder="${s.placeholder}" data-field="${s.field}" style="display:none">${val}</textarea>
+               ${isReg ? filePinsHTML : ''}
+               <button class="read-more-btn" data-field="${s.field}" style="display:inline-flex">Читать полностью →</button>`
+            : `${isReg
+                ? `<div class="reg-scroll-wrap"><textarea class="cs-textarea" id="ta-${s.field}" placeholder="${s.placeholder}" data-field="${s.field}">${val}</textarea>${filePinsHTML}</div>`
+                : `<textarea class="cs-textarea" id="ta-${s.field}" placeholder="${s.placeholder}" data-field="${s.field}">${val}</textarea>`}
+               <button class="read-more-btn" data-field="${s.field}" style="display:none">Читать полностью →</button>`}
+        </div>
+      </div>`;
+  }).join('');
+
+  // Char counter live update + show/hide clear btn
+  ['rules','reglament','structure'].forEach(f => {
+    const ta = document.getElementById(`ta-${f}`);
+    if (ta) ta.addEventListener('input', () => {
+      const cc = document.getElementById(`cc-${f}`);
+      if (cc) cc.textContent = ta.value.length > 0 ? ta.value.length + ' симв.' : 'Пусто';
+      const rm = document.querySelector(`.read-more-btn[data-field="${f}"]`);
+      if (rm) rm.style.display = ta.value.length > 200 ? 'inline-flex' : 'none';
+    });
+  });
+
+  // Collapse/expand sections
+  document.querySelectorAll('.cs-header').forEach(hdr => {
+    hdr.addEventListener('click', () => {
+      hdr.closest('.content-section').classList.toggle('collapsed');
+    });
+  });
+
+
+  // File attach button
+  const attachBtn = document.getElementById('attach-btn');
+  const fileInput = document.getElementById('file-input');
+  if (attachBtn && fileInput) {
+    attachBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      let pending = files.length;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const entry = {
+            name: file.name,
+            size: file.size,
+            type: file.type || 'application/octet-stream',
+            dataUrl: ev.target.result,
+            date: new Date().toISOString(),
+          };
+          STORE.addFile(currentPanelId, entry);
+          pending--;
+          if (pending === 0) refreshFilePins();
+        };
+        reader.readAsDataURL(file);
+      });
+      fileInput.value = '';
+    });
+  }
+
+  // File pin events (delete / download)
+  bindFilePinEvents();
+
+  // Read-more modal delegation
+  document.getElementById('p-body').addEventListener('click', e => {
+    const btn = e.target.closest('.read-more-btn');
+    if (!btn) return;
+    const field = btn.dataset.field;
+    const labelMap = { rules:'Структура', reglament:'Бизнес-процесс', structure:'Регламент' };
+    const text = document.getElementById('ta-' + field).value;
+    const html = '<p>' + text.split('\n').map(line => {
+      if (/^\d+\./.test(line.trim())) return '</p><h3>' + line.trim() + '</h3><p>';
+      if (line.trim() === '') return '</p><p>';
+      return line;
+    }).join('') + '</p>';
+    document.getElementById('text-modal-title').textContent = labelMap[field] || '';
+    document.getElementById('text-modal-content').innerHTML = html;
+    document.getElementById('text-modal-overlay').classList.add('open');
+  });
+
+  document.getElementById('save-status').classList.remove('show');
+  document.getElementById('panel').classList.add('open');
+  selectedId = dat.id;
+  d3.selectAll('.nc').classed('selected', dd => dd.data.id === selectedId);
+}
+
+function savePanel() {
+  if (!currentPanelId) return;
+  const obj = {};
+  ['rules','reglament','structure'].forEach(f => {
+    const ta = document.getElementById(`ta-${f}`);
+    if (ta) obj[f] = ta.value;
+  });
+  STORE.saveAll(currentPanelId, obj);
+
+  // Refresh card pills
+  d3.selectAll('.nc')
+    .filter(d => d.data.id === currentPanelId)
+    .html(d => cardHTML(d))
+    .classed('selected', true);
+
+  const ss = document.getElementById('save-status');
+  ss.classList.add('show');
+  setTimeout(() => ss.classList.remove('show'), 2000);
+}
+
+function closePanel() {
+  document.getElementById('panel').classList.remove('open');
+  selectedId = null;
+  currentPanelId = null;
+  d3.selectAll('.nc').classed('selected', false);
+}
+
+document.getElementById('p-close').addEventListener('click', closePanel);
+document.getElementById('btn-cancel').addEventListener('click', closePanel);
+document.getElementById('btn-save').addEventListener('click', savePanel);
+
+// ═══════════════════════════════════════════
+// EVENTS
+// ═══════════════════════════════════════════
+document.getElementById('tree-layer').addEventListener('click', e => {
+  // Toggle
+  const tog = e.target.closest('[data-toggle]');
+  if (tog) { e.stopPropagation(); toggleNode(tog.dataset.toggle); return; }
+
+  // Pill click — open modal if filled, else open panel
+  const pill = e.target.closest('[data-pill]');
+  if (pill) {
+    e.stopPropagation();
+    const id    = pill.dataset.pill;
+    const field = pill.dataset.field;
+    if (pill.classList.contains('filled')) {
+      const labelMap = { rules:'Структура', reglament:'Бизнес-процесс', structure:'Регламент' };
+      const text = STORE.get(id, field);
+      const html = '<p>' + text.split('\n').map(line => {
+        if (/^\d+\./.test(line.trim())) return '</p><h3>' + line.trim() + '</h3><p>';
+        if (line.trim() === '') return '</p><p>';
+        return line;
+      }).join('') + '</p>';
+      document.getElementById('text-modal-title').textContent = labelMap[field] || '';
+      document.getElementById('text-modal-content').innerHTML = html;
+      document.getElementById('text-modal-overlay').classList.add('open');
+    } else {
+      const node = root.find(d => d.data.id === id);
+      if (node) {
+        openPanel(node);
+        setTimeout(() => {
+          const ta = document.getElementById(`ta-${field}`);
+          if (ta) { ta.focus(); ta.scrollIntoView({behavior:'smooth',block:'center'}); }
+        }, 320);
+      }
+    }
+    return;
+  }
+
+  // Card click — open panel
+  const card = e.target.closest('.nc');
+  if (card) {
+    const d = d3.select(card).datum();
+    if (d) openPanel(d);
+  }
+});
+
+// ═══════════════════════════════════════════
+// PAN & ZOOM
+// ═══════════════════════════════════════════
+function applyVP() {
+  document.getElementById('viewport').style.transform = `translate(${vpX}px,${vpY}px) scale(${vpK})`;
+  document.getElementById('z-pct').textContent = Math.round(vpK*100) + '%';
+}
+function zoomAt(f, cx, cy) {
+  const nk = Math.min(2.5, Math.max(0.15, vpK*f));
+  vpX = cx-(cx-vpX)*(nk/vpK); vpY = cy-(cy-vpY)*(nk/vpK); vpK = nk; applyVP();
+}
+
+document.getElementById('canvas').addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.ctrlKey) {
+    // Pinch-to-zoom (trackpad) or Ctrl+scroll
+    const r = document.getElementById('canvas').getBoundingClientRect();
+    zoomAt(e.deltaY < 0 ? 1.09 : 0.92, e.clientX - r.left, e.clientY - r.top);
+  } else {
+    // Two-finger pan (trackpad) or regular scroll
+    vpX -= e.deltaX;
+    vpY -= e.deltaY;
+    applyVP();
+  }
+},{passive:false});
+
+let drag=false, dsx=0, dsy=0, dox=0, doy=0;
+document.getElementById('canvas').addEventListener('mousedown', e => {
+  if (e.target.closest('.nc,.p-inner,.zoom-wrap,.z-pct')) return;
+  drag=true; dsx=e.clientX; dsy=e.clientY; dox=vpX; doy=vpY;
+});
+window.addEventListener('mousemove', e => {
+  if(!drag) return; vpX=dox+e.clientX-dsx; vpY=doy+e.clientY-dsy; applyVP();
+});
+window.addEventListener('mouseup', () => { drag=false; });
+
+document.getElementById('z-in').addEventListener('click', () => { const r=document.getElementById('canvas').getBoundingClientRect(); zoomAt(1.2,r.width/2,r.height/2); });
+document.getElementById('z-out').addEventListener('click', () => { const r=document.getElementById('canvas').getBoundingClientRect(); zoomAt(0.83,r.width/2,r.height/2); });
+document.getElementById('z-fit').addEventListener('click', fitView);
+
+function fitView() {
+  const c=document.getElementById('canvas'), l=document.getElementById('tree-layer');
+  const cW=c.clientWidth, cH=c.clientHeight, tW=l.offsetWidth, tH=l.offsetHeight;
+  vpK=Math.min(Math.min((cW-80)/tW,(cH-80)/tH),1); vpX=(cW-tW*vpK)/2; vpY=(cH-tH*vpK)/2; applyVP();
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+window.addEventListener('load', () => {
+  root = d3.hierarchy(DATA);
+  root.x0 = 0; root.y0 = 0;
+
+  // Start: root + level 1 visible
+  root.descendants().forEach(d => {
+    if (d.depth > 1 && d.children) { d._children = d.children; d.children = null; }
+  });
+
+  render(root);
+
+  requestAnimationFrame(() => {
+    const c=document.getElementById('canvas'), l=document.getElementById('tree-layer');
+    const cW=c.clientWidth, tW=l.offsetWidth;
+    vpX=(cW-tW)/2; vpY=40;
+    if (tW > cW*0.9) fitView(); else applyVP();
+  });
+});
+</script>
+
+<div id="text-modal-overlay">
+  <div id="text-modal">
+    <div id="text-modal-hdr">
+      <div id="text-modal-title"></div>
+      <button id="text-modal-close">✕</button>
+    </div>
+    <div id="text-modal-content"></div>
+  </div>
+</div>
+
+<script>
+// Modal close handlers
+(function(){
+  const overlay = document.getElementById('text-modal-overlay');
+  document.getElementById('text-modal-close').addEventListener('click', () => overlay.classList.remove('open'));
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+})();
+</script>
+</body>
+</html>
